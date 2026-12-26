@@ -4,7 +4,7 @@
 // months: 1 = January. Prices are samples, in rupees, per person sharing a room.
 export const trips = [
   {
-    id: "turkiye", code: "IST", ask: "Nereye?", zone: "Europe/Istanbul", place: "Cappadocia", name: "Türkiye", photo: "cappadocia", panel: "istanbul", panelFocus: "62% 50%", tone: "dark", focus: "50% 0%", hue: 42,
+    id: "turkiye", code: "IST", ask: "Nereye?", zone: "Europe/Istanbul", place: "Cappadocia", name: "Türkiye", photo: "cappadocia", panel: "istanbul", panelFocus: "62% 50%", tone: "dark", focus: "50% 0%", crop: [82, 72], hue: 42,
     line: "Istanbul, balloons over Cappadocia, then the coast.",
     price: 118000, single: 26000, months: [4, 5, 6, 9, 10],
     likes: ["Old cities","Sea","Food"], walking: "Moderate",
@@ -28,7 +28,7 @@ export const trips = [
     ],
   },
   {
-    id: "vietnam", code: "DAD", ask: "Đi đâu?", zone: "Asia/Ho_Chi_Minh", place: "Hoi An", name: "Vietnam", photo: "hoi-an", panel: "nha-trang", panelFocus: "60% 50%", tone: "dark", focus: "70% 60%", hue: 88,
+    id: "vietnam", code: "DAD", ask: "Đi đâu?", zone: "Asia/Ho_Chi_Minh", place: "Hoi An", name: "Vietnam", photo: "hoi-an", panel: "nha-trang", panelFocus: "60% 50%", tone: "dark", focus: "70% 60%", crop: [42, 60], hue: 88,
     line: "Da Nang, lantern-lit Hoi An and a train down the coast.",
     price: 92000, single: 18000, months: [2, 3, 4, 5, 6, 7],
     likes: ["Sea","Food","Old cities"], walking: "Easy",
@@ -51,7 +51,7 @@ export const trips = [
     ],
   },
   {
-    id: "morocco", code: "TNG", ask: "Fin ghadi?", zone: "Africa/Casablanca", place: "Chefchaouen", name: "Morocco", photo: "chefchaouen", panel: "fes", panelFocus: "55% 45%", tone: "light", focus: "60% 40%", hue: 255,
+    id: "morocco", code: "TNG", ask: "Fin ghadi?", zone: "Africa/Casablanca", place: "Chefchaouen", name: "Morocco", photo: "chefchaouen", panel: "fes", panelFocus: "55% 45%", tone: "light", focus: "60% 40%", crop: [42, 62], hue: 255,
     line: "White Tangier, blue Chefchaouen and the old city of Fes.",
     price: 112000, single: 22000, months: [3, 4, 5, 9, 10, 11],
     likes: ["Old cities","Mountains","Food"], walking: "Moderate",
@@ -74,7 +74,7 @@ export const trips = [
     ],
   },
   {
-    id: "egypt", code: "CAI", ask: "Ala fein?", zone: "Africa/Cairo", place: "Giza", name: "Egypt", photo: "giza", panel: "luxor", panelFocus: "45% 50%", tone: "dark", focus: "60% 45%", hue: 190,
+    id: "egypt", code: "CAI", ask: "Ala fein?", zone: "Africa/Cairo", place: "Giza", name: "Egypt", photo: "giza", panel: "luxor", panelFocus: "45% 50%", tone: "dark", focus: "60% 45%", crop: [50, 8], hue: 190,
     line: "Cairo, the temples of Luxor and two nights by the Red Sea.",
     price: 98000, single: 20000, months: [10, 11, 12, 1, 2, 3, 4],
     likes: ["Ruins","Sea","Desert"], walking: "Easy",
@@ -98,7 +98,7 @@ export const trips = [
     ],
   },
   {
-    id: "peru", code: "LIM", ask: "¿Adónde?", zone: "America/Lima", place: "Machu Picchu", name: "Peru", photo: "machu-picchu", panel: "cusco", panelFocus: "15% 60%", tone: "light", focus: "40% 45%", hue: 325,
+    id: "peru", code: "LIM", ask: "¿Adónde?", zone: "America/Lima", place: "Machu Picchu", name: "Peru", photo: "machu-picchu", panel: "cusco", panelFocus: "15% 60%", tone: "light", focus: "40% 45%", crop: [52, 12], hue: 325,
     line: "Lima, Cusco and the train to Machu Picchu.",
     price: 215000, single: 38000, months: [5, 6, 7, 8, 9],
     likes: ["Mountains","Ruins","Food"], walking: "Hard",

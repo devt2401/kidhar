@@ -214,7 +214,7 @@ const ask = (chosen) => `<section class="ask" id="ask">
     </div>
   </form>
   <div class="receipt" hidden tabindex="-1" data-receipt>
-    <h3>Your enquiry</h3>
+    <h2>Your enquiry</h2>
     <dl></dl>
     <p>On a real site, this would now be emailed to the travel company.</p>
     <button class="button quiet" type="button" data-again>Change my answers</button>
@@ -357,7 +357,7 @@ ${nav("")}
 <div class="opening" data-hero>
   <canvas data-globe aria-hidden="true"></canvas>
   <div class="picker" role="group" aria-label="Choose a trip to look at">
-    ${trips.map((t, i) => `<button type="button" aria-pressed="${i === 0}" data-pick="${t.id}" style="--h:${t.hue}" data-name="${t.name}" data-zone="${t.zone}" data-place="${t.place}" data-say="${t.ask}" data-photo="photos/${t.id === "turkiye" ? "istanbul" : t.photo}.webp" data-city="${t.stops[0].name}" data-lng="${t.stops[0].lng}" data-lat="${t.stops[0].lat}"><img src="photos/${t.photo}-900.webp" alt="" style="object-position:${t.focus}"><b>${t.name}</b><span>${t.days.length} days</span></button>`).join("\n    ")}
+    ${trips.map((t, i) => `<button type="button" aria-pressed="${i === 0}" data-pick="${t.id}" style="--h:${t.hue}" data-name="${t.name}" data-zone="${t.zone}" data-place="${t.place}" data-say="${t.ask}" data-photo="photos/${t.id === "turkiye" ? "istanbul" : t.photo}.webp" data-city="${t.stops[0].name}" data-lng="${t.stops[0].lng}" data-lat="${t.stops[0].lat}"><img src="photos/${t.photo}-900.webp" alt="" style="--at:${t.crop[0]}%;object-position:50% ${t.crop[1]}%"><b>${t.name}</b><span>${t.days.length} days<i>, from ${rupees(t.price)}</i></span>${outline(t)}</button>`).join("\n    ")}
   </div>
   <h1 aria-label="Kidhar?" data-word><span class="layer" aria-hidden="true" data-photo="photos/cappadocia-sky.webp"><span style="background-image:var(--shade),url(photos/cappadocia-sky.webp)">${letters("Kidhar?")}</span><span class="frost">${letters("Kidhar?")}</span></span></h1>
   <div class="opening-words">

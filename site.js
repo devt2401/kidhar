@@ -53,11 +53,15 @@ if (hero) {
       if (c === "Đ") letter.className = "big-d";
       if (c === "đ") letter.className = "small-d";
       letter.textContent = { "Đ": "D", "đ": "d", " ": "\u00a0" }[c] ?? c;
+      const bar = document.createElement("u");
+      bar.textContent = "-";
+      if (c === "Đ") letter.prepend(bar);
+      if (c === "đ") letter.append(bar);
       return letter;
     }));
     return copy;
   };
-  const say = (text, photo) => {
+  const say = (text, photo, back) => {
     const old = layer;
     layer = document.createElement("span");
     layer.className = "layer";
@@ -72,9 +76,17 @@ if (hero) {
     fit();
     freeze();
     if (calm) return $$(".layer", word).forEach((l) => l !== layer && l.remove());
-    const sweep = { duration: 800, easing: "cubic-bezier(.7, 0, .2, 1)", fill: "both" };
-    layer.animate({ clipPath: ["inset(-20% 100% -20% 0)", "inset(-20% -5% -20% 0)"] }, sweep).finished.then((a) => a.cancel());
-    old.animate({ clipPath: ["inset(-20% -5% -20% 0)", "inset(-20% -5% -20% 100%)"] }, sweep).finished.then(() => old.remove());
+    // The new word wipes in from the side you moved to, and the old one leaves on the other side.
+    const sweep = { duration: 850, easing: "cubic-bezier(.7, 0, .2, 1)", fill: "both" };
+    const open = "inset(-20% -5% -20% -5%)", left = "inset(-20% 105% -20% -5%)", right = "inset(-20% -5% -20% 105%)";
+    layer.animate({ clipPath: [back ? left : right, open], translate: [back ? "-6% 0" : "6% 0", "0 0"] }, sweep).finished.then((a) => a.cancel());
+    old.animate({ clipPath: [open, back ? right : left], translate: ["0 0", back ? "6% 0" : "-6% 0"] }, sweep).finished.then(() => old.remove());
+    // Its letters start uneven, then spring to their proper widths one after another.
+    if (scrollY < 60) {
+      widths.forEach((w, i) => { w.now = base * (i % 2 ? 0.72 : 1.3); });
+      mouseX = null;
+      if (!moving) { moving = true; requestAnimationFrame(stretch); }
+    }
   };
 
   // Letters near the mouse get wider, and the others make room.
@@ -85,9 +97,10 @@ if (hero) {
     const fair = widths.reduce((sum, w) => sum + w.wide * base, 0) / widths.reduce((sum, w, i) => sum + w.wide * want[i], 0);
     let still = true;
     widths.forEach((w, i) => {
-      const step = (Math.max(50, Math.min(150, want[i] * fair)) - w.now) * 0.12;
-      if (Math.abs(step) > 0.02) still = false;
-      w.now += step;
+      const goal = Math.max(50, Math.min(150, want[i] * fair));
+      const step = (goal - w.now) * 0.14;
+      if (Math.abs(step) > 0.04) still = false;
+      w.now = Math.abs(step) > 0.04 ? w.now + step : goal;
       w.letter.style.fontStretch = w.now + "%";
       if (w.twin) w.twin.style.fontStretch = w.now + "%";
     });
@@ -97,6 +110,8 @@ if (hero) {
   const nudge = (x) => { mouseX = x; if (!moving && widths.length) { moving = true; requestAnimationFrame(stretch); } };
   if (!calm) {
     // The mouse also wipes the frost clear, and it freezes over again behind you.
+    let cold = 0;
+    const refreeze = () => { clearTimeout(cold); cold = setTimeout(() => word.classList.remove("melting"), 2000); };
     hero.addEventListener("pointermove", (event) => {
       if (event.pointerType !== "mouse") return;
       const box = word.getBoundingClientRect();
@@ -104,9 +119,10 @@ if (hero) {
       const near = y > -20 && y < box.height + 40;
       nudge(near ? x : null);
       word.classList.toggle("wiped", near);
+      if (near) { clearTimeout(cold); word.classList.add("melting"); } else refreeze();
       if (near) { word.style.setProperty("--x", `${x}px`); word.style.setProperty("--y", `${y}px`); }
     });
-    hero.addEventListener("pointerleave", () => { nudge(null); word.classList.remove("wiped"); });
+    hero.addEventListener("pointerleave", () => { nudge(null); word.classList.remove("wiped"); refreeze(); });
   }
   document.fonts.load('750 40px "Anybody"').finally(() => { fit(); freeze(); });
   document.addEventListener("themechange", freeze);
@@ -118,20 +134,8 @@ if (hero) {
     element.textContent = text;
     if (!calm) element.animate({ opacity: [0, 1], translate: ["0 .35rem", "0 0"] }, { duration: 420, easing: "cubic-bezier(.16, 1, .3, 1)" });
   };
-  // One patch of colour slides to the country you picked and takes on its hue.
   const picker = $(".picker");
-  const patch = document.createElement("div");
-  patch.className = "patch";
-  patch.setAttribute("aria-hidden", "true");
-  const slide = () => {
-    const button = $('[data-pick][aria-pressed="true"]');
-    Object.assign(patch.style, { width: `${button.offsetWidth}px`, height: `${button.offsetHeight}px`, translate: `${button.offsetLeft}px ${button.offsetTop}px` });
-    patch.style.setProperty("--h", button.style.getPropertyValue("--h"));
-  };
-  picker.prepend(patch);
-  slide();
-  requestAnimationFrame(() => requestAnimationFrame(() => picker.classList.add("slides")));
-  new ResizeObserver(slide).observe(picker);
+  let here = 0; // which country is open, so the word can wipe in from the side you moved to
 
   const choose = (button) => {
     picks.forEach((b) => b.setAttribute("aria-pressed", b === button));
@@ -142,8 +146,9 @@ if (hero) {
     });
     link.href = `trips/${button.dataset.pick}.html`;
     settle(link, `See the ${button.dataset.name} trip`);
-    slide();
-    say(button.dataset.say, button.dataset.photo);
+    const to = picks.indexOf(button);
+    say(button.dataset.say, button.dataset.photo, to < here);
+    here = to;
     // The real time right now in that place.
     const time = new Intl.DateTimeFormat("en-IN", { timeZone: button.dataset.zone, hour: "numeric", minute: "2-digit" }).format(new Date());
     settle($("[data-clock]"), `That’s “where to?” in ${button.dataset.name}, where it’s ${time}.`);
@@ -151,18 +156,32 @@ if (hero) {
   };
 
   // Until you touch something, the page shows you round the five trips once.
-  let tour = 0;
-  const stop = () => clearInterval(tour);
+  let tour = 0, start = 0;
+  const stop = () => { clearInterval(tour); picker.classList.remove("touring"); };
   picks.forEach((button) => button.addEventListener("click", () => { stop(); choose(button); }));
+  picker.addEventListener("pointerenter", () => { clearTimeout(start); stop(); }); // your mouse takes over from the tour
+  // Left and right arrow keys move between the countries.
+  picker.addEventListener("keydown", (event) => {
+    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    const now = picks.indexOf(document.activeElement);
+    if (!step || now < 0) return;
+    event.preventDefault();
+    const button = picks[(now + step + picks.length) % picks.length];
+    button.focus();
+    button.click();
+  });
   if (!calm) {
     let next = 0;
-    const start = setTimeout(() => {
-      tour = setInterval(() => {
-        if (document.hidden || scrollY > innerHeight * 0.6) return;
+    start = setTimeout(() => {
+      const show = () => {
+        if (document.hidden || scrollY > 60) return; // wait while you read further down
         if (next === picks.length) return stop();
         choose(picks[next++]);
-      }, 4200);
-    }, 1200);
+      };
+      picker.classList.add("touring");
+      tour = setInterval(show, 4200);
+      show();
+    }, 2600);
     ["pointerdown", "keydown", "focusin"].forEach((name) => hero.addEventListener(name, () => { clearTimeout(start); stop(); }));
   }
 }

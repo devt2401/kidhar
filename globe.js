@@ -29,7 +29,7 @@
   let width = 0, height = 0, cx = 0, cy = 0, size = 0;
   let chosen = 0, turn = 0, tilt = 0, turnTo = 0, tiltTo = 0, pickedAt = 0;
   let ink = "#fff", hues = [];
-  let mouse = null, drag = null, running = false, seen = true;
+  let odd = false, mouse = null, drag = null, running = false, seen = true;
   const began = performance.now();
 
   const colours = () => {
@@ -43,6 +43,7 @@
     canvas.width = width * sharp; canvas.height = height * sharp;
     pen.setTransform(sharp, 0, 0, sharp, 0, 0);
     if (innerWidth > 860) { size = Math.min(height * 0.42, width * 0.29); cx = width * 0.69; cy = height * 0.7; }
+    else if (innerWidth > 640) { size = width * 0.36; cx = width * 0.78; cy = height - size - 40; }
     else { size = Math.min(width * 0.43, 260); cx = width / 2; cy = height - size - 40; }
   };
   // Turn the ball until the middle of the flight path faces you.
@@ -54,13 +55,24 @@
     pickedAt = performance.now();
   };
 
+  let cosTurn = 1, sinTurn = 0, cosTilt = 1, sinTilt = 0; // worked out once per picture, not once per dot
   const place = ([x, y, z]) => {
-    const x1 = x * Math.cos(turn) + z * Math.sin(turn), z1 = z * Math.cos(turn) - x * Math.sin(turn);
-    return [cx + x1 * size, cy - (y * Math.cos(tilt) - z1 * Math.sin(tilt)) * size, z1 * Math.cos(tilt) + y * Math.sin(tilt)];
+    const x1 = x * cosTurn + z * sinTurn, z1 = z * cosTurn - x * sinTurn;
+    return [cx + x1 * size, cy - (y * cosTilt - z1 * sinTilt) * size, z1 * cosTilt + y * sinTilt];
   };
+  // One round dot drawn once for each colour, then stamped wherever it is needed. Much faster than drawing circles.
+  const stamps = {};
+  const stamp = (colour) => stamps[colour] ??= (() => {
+    const dot = document.createElement("canvas");
+    dot.width = dot.height = 16;
+    const p = dot.getContext("2d");
+    p.fillStyle = colour; p.arc(8, 8, 7.5, 0, 7); p.fill();
+    return dot;
+  })();
 
   const draw = (now) => {
     pen.clearRect(0, 0, width, height);
+    cosTurn = Math.cos(turn); sinTurn = Math.sin(turn); cosTilt = Math.cos(tilt); sinTilt = Math.sin(tilt);
     const age = calm ? 9 : (now - began) / 1500;
     const layers = {};
     for (const dot of dots) {
@@ -87,9 +99,8 @@
       const r = size / 330 * (key === "mine" ? 2.1 : key === "back" ? 1.1 : trip >= 0 ? 1.4 : 1.75);
       // Dots on the far side are so faint that plain squares do, and they draw much faster.
       if (key === "back") { for (let i = 0; i < list.length; i += 3) pen.fillRect(list[i] - 1, list[i + 1] - 1, 2, 2); continue; }
-      pen.beginPath();
-      for (let i = 0; i < list.length; i += 3) { pen.moveTo(list[i] + r, list[i + 1]); pen.arc(list[i], list[i + 1], r, 0, 7); }
-      pen.fill();
+      const dot = stamp(pen.fillStyle);
+      for (let i = 0; i < list.length; i += 3) pen.drawImage(dot, list[i] - r, list[i + 1] - r, r * 2, r * 2);
     }
     if (age < 1) return;
 
@@ -128,7 +139,10 @@
     if (!seen || document.hidden) { running = false; return; }
     turn += (turnTo - turn) * 0.045; tilt += (tiltTo - tilt) * 0.045;
     if (!drag) turnTo += Math.cos(now / 4200) * 0.00035;
-    draw(now);
+    // When nothing is moving much, every second picture is enough.
+    odd = !odd;
+    const busy = mouse || drag !== null || Math.abs(turnTo - turn) > 0.01 || now - began < 3000;
+    if (busy || odd) draw(now);
     requestAnimationFrame(loop);
   };
   const wake = () => {
