@@ -20,7 +20,17 @@ if (hero) {
     hero.dataset.tone = button.dataset.tone;
     link.href = `trips/${button.dataset.pick}.html`;
     link.textContent = `See the ${button.dataset.name} trip`;
+    tick();
   }));
+
+  // The real time right now in the place you're looking at.
+  const tick = () => {
+    const { zone, place } = $('[data-pick][aria-pressed="true"]').dataset;
+    const time = new Intl.DateTimeFormat("en-IN", { timeZone: zone, hour: "numeric", minute: "2-digit" }).format(new Date());
+    $("[data-clock]").textContent = `It’s ${time} in ${place}`;
+  };
+  tick();
+  setInterval(tick, 15000);
 
   // The balloons drift only while you can see them, and climb as you scroll away.
   const frame = $(".frame", hero);
@@ -216,7 +226,7 @@ if (askBar) {
     entries.forEach((e) => (e.isIntersecting ? inView.add(e.target) : inView.delete(e.target)));
     askBar.classList.toggle("away", inView.size > 0);
   });
-  [$(".hero"), $(".offer"), $("#ask"), $(".next-trip"), $("footer")].forEach((el) => watcher.observe(el));
+  [$(".hero"), $("#ask"), $(".next-trip"), $("footer")].forEach((el) => watcher.observe(el));
 }
 
 // 7. Which trip suits you: the best match moves to the top of the list.
@@ -299,3 +309,83 @@ $("[data-copy]")?.addEventListener("click", async ({ currentTarget: button }) =>
   try { await navigator.clipboard.writeText(location.href.split("#")[0]); button.textContent = "Link copied"; }
   catch { button.textContent = "Copy it from the address bar"; }
 });
+
+// 10. Header: clear over the opening photo, white once you scroll past it.
+const nav = $("[data-nav]");
+const opening = $("[data-hero]");
+if (opening) {
+  nav.classList.add("clear");
+  new IntersectionObserver(([entry]) => nav.classList.toggle("clear", entry.isIntersecting), { rootMargin: "-72px 0px 0px" }).observe(opening);
+}
+const menu = $("[data-menu]");
+$("[data-menu-open]").addEventListener("click", () => menu.showModal());
+$("[data-menu-close]").addEventListener("click", () => menu.close());
+menu.addEventListener("click", (event) => { if (event.target.closest("a")) menu.close(); });
+
+// 11. The photo ring: a cylinder of photos that turns as you scroll, drag it or press the buttons.
+// Visitors who ask for less motion get a plain row of photos instead.
+const strip = $(".strip");
+if (strip && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  const cards = $$("figure", strip);
+  const step = 360 / cards.length;
+  const drum = document.createElement("div");
+  drum.className = "drum";
+  drum.append(...cards);
+  strip.append(drum);
+  strip.classList.add("ring");
+  strip.removeAttribute("tabindex");
+  strip.setAttribute("aria-label", "Photos");
+  cards.forEach((card, i) => card.style.setProperty("--turn", i * step + "deg"));
+  const controls = $("[data-ring-controls]");
+  controls.hidden = false;
+
+  let angle = 0, target = 0, front = -1, running = false, dragged = 0, from = null;
+  const draw = () => {
+    drum.style.setProperty("--angle", angle + "deg");
+    cards.forEach((card, i) => {
+      const near = (Math.cos((i * step + angle) * Math.PI / 180) + 1) / 2; // 1 at the front, 0 at the back
+      card.style.opacity = 0.25 + 0.75 * near;
+      card.style.pointerEvents = near > 0.6 ? "" : "none";
+    });
+    const now = ((Math.round(-angle / step) % cards.length) + cards.length) % cards.length;
+    if (now !== front) { front = now; $("p", controls).textContent = $("figcaption", cards[now]).textContent; }
+  };
+  const run = () => {
+    angle += (target - angle) * 0.12;
+    if (Math.abs(target - angle) < 0.02) { angle = target; running = false; }
+    draw();
+    if (running) requestAnimationFrame(run);
+  };
+  const go = (to) => { target = to; if (!running) { running = true; requestAnimationFrame(run); } };
+  const settle = (to) => go(Math.round(to / step) * step);
+
+  let last = scrollY;
+  let seen = false;
+  new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; last = scrollY; }).observe(strip);
+  addEventListener("scroll", () => {
+    if (seen && from === null) go(target - (scrollY - last) * 0.06);
+    last = scrollY;
+  }, { passive: true });
+  strip.addEventListener("pointerdown", (event) => { from = event.clientX; dragged = 0; });
+  addEventListener("pointermove", (event) => {
+    if (from === null) return;
+    const moved = event.clientX - from;
+    from = event.clientX;
+    dragged += Math.abs(moved);
+    go(target + moved * 0.12);
+  });
+  const drop = () => { if (from !== null) { from = null; settle(target); } };
+  addEventListener("pointerup", drop);
+  addEventListener("pointercancel", drop);
+  // Letting go after a drag shouldn't open a photo.
+  strip.addEventListener("click", (event) => { if (dragged > 8) { event.stopPropagation(); event.preventDefault(); } }, true);
+  strip.addEventListener("dragstart", (event) => event.preventDefault());
+  $$("[data-turn]", controls).forEach((button) => button.addEventListener("click", () => settle(target - step * button.dataset.turn)));
+  // With the Tab key, the focused photo comes round to the front by the shortest way.
+  cards.forEach((card, i) => card.addEventListener("focusin", () => {
+    if (!$("button", card).matches(":focus-visible")) return;
+    const away = ((-i * step - target) % 360 + 540) % 360 - 180;
+    go(target + away);
+  }));
+  draw();
+}
