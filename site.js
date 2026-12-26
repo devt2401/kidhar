@@ -480,6 +480,11 @@ $("[data-copy]")?.addEventListener("click", async ({ currentTarget: button }) =>
 // 10. Header: hides on the way down, comes back on the way up.
 const nav = $("[data-nav]");
 let lastY = scrollY;
+// On the home page the header sits on the big sheet of glass, so it only needs its own once you scroll past.
+const sheet = $("[data-glass]");
+const onSheet = () => nav.classList.toggle("clear", Boolean(sheet) && scrollY < sheet.offsetHeight - nav.offsetHeight);
+onSheet();
+addEventListener("scroll", onSheet, { passive: true });
 addEventListener("scroll", () => {
   if (Math.abs(scrollY - lastY) < 6) return;
   nav.classList.toggle("away", scrollY > lastY && scrollY > 300);

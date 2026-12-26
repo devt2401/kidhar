@@ -38,12 +38,12 @@
   };
   const measure = () => {
     const box = canvas.getBoundingClientRect();
-    const sharp = Math.min(devicePixelRatio || 1, 2);
+    const sharp = Math.min(devicePixelRatio || 1, 1.5);
     width = box.width; height = box.height;
     canvas.width = width * sharp; canvas.height = height * sharp;
     pen.setTransform(sharp, 0, 0, sharp, 0, 0);
-    if (innerWidth > 860) { size = Math.min(height * 0.42, width * 0.29); cx = width * 0.69; cy = height * 0.66; }
-    else { size = Math.min(width * 0.43, 260); cx = width / 2; cy = height - size - 120; }
+    if (innerWidth > 860) { size = Math.min(height * 0.42, width * 0.29); cx = width * 0.69; cy = height * 0.7; }
+    else { size = Math.min(width * 0.43, 260); cx = width / 2; cy = height - size - 40; }
   };
   // Turn the ball until the middle of the flight path faces you.
   const face = () => {
@@ -85,6 +85,8 @@
       pen.fillStyle = key === "mine" ? hues[chosen] : trip >= 0 ? hues[trip] : ink;
       pen.globalAlpha = key === "mine" ? 1 : trip >= 0 ? 0.75 : key === "back" ? 0.1 : 0.34 + 0.16 * +key.slice(4);
       const r = size / 330 * (key === "mine" ? 2.1 : key === "back" ? 1.1 : trip >= 0 ? 1.4 : 1.75);
+      // Dots on the far side are so faint that plain squares do, and they draw much faster.
+      if (key === "back") { for (let i = 0; i < list.length; i += 3) pen.fillRect(list[i] - 1, list[i + 1] - 1, 2, 2); continue; }
       pen.beginPath();
       for (let i = 0; i < list.length; i += 3) { pen.moveTo(list[i] + r, list[i + 1]); pen.arc(list[i], list[i + 1], r, 0, 7); }
       pen.fill();
@@ -115,7 +117,7 @@
       if (hz > 0) pen.fillText("Mumbai", hx + 11, hy + 5);
       if (since > 1) {
         pen.fillStyle = hues[i]; const [x, y, z] = mark(path[60], 6);
-        pen.fillStyle = ink; if (z > 0) { pen.textAlign = "right"; pen.fillText(picks[i].dataset.city, x - 13, y + 5); pen.textAlign = "left"; }
+        pen.fillStyle = ink; if (z > 0) { const right = x > hx; pen.textAlign = right ? "left" : "right"; pen.fillText(picks[i].dataset.city, x + (right ? 13 : -13), y + (right ? 22 : 5)); pen.textAlign = "left"; }
         if (!calm) mark(path[Math.floor(((now - pickedAt) / 40) % 61)], 4.5);
       }
     });
@@ -145,7 +147,7 @@
   ["pointerup", "pointercancel"].forEach((name) => canvas.addEventListener(name, () => { drag = null; }));
   document.addEventListener("themechange", () => { colours(); wake(); });
   document.addEventListener("visibilitychange", wake);
-  new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; if (seen) wake(); }).observe(canvas);
+  new IntersectionObserver(([entry]) => { seen = entry.intersectionRatio > 0.2; if (seen) wake(); }, { threshold: [0, 0.2, 0.3] }).observe(canvas);
   new ResizeObserver(() => { measure(); wake(); }).observe(canvas);
 
   colours(); measure(); face();

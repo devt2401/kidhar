@@ -51,13 +51,13 @@ ${preload ? `<link rel="preload" as="image" href="${root}photos/${preload}.webp"
 // The van's seating plan: twelve seats in fours, with an aisle.
 const seats = (size = 4.6, step = 6.4, aisle = 3) => [0, 1, 2].flatMap((row) => [0, 1, 2, 3].map((col) =>
   `<rect x="${(col * step).toFixed(1)}" y="${(row * step + (row === 2 ? aisle : 0)).toFixed(1)}" width="${size}" height="${size}" rx=".8" style="--n:${row * 4 + col}"/>`)).join("");
-// "Kidhar?" is Hindi for "where to?", so the logo ends in a question mark: a road, and the place it leads to.
-const mark = `<svg class="mark" viewBox="0 0 24 30" aria-hidden="true"><path d="M4 9.5a8 8 0 1 1 11.6 7.1c-2.6 1.3-3.6 2.4-3.6 4.6"/><circle cx="12" cy="26.6" r="2.9"/></svg>`;
+// Overmorrow is an old word for the day after tomorrow, so the logo is three days in a row with the third one lit.
+const mark = `<svg class="mark" viewBox="0 0 42 16" aria-hidden="true"><circle cx="8" cy="8" r="6"/><circle cx="19" cy="8" r="6"/><circle class="lit" cx="33" cy="8" r="8"/></svg>`;
 // The headline font has no Vietnamese D, so we use a plain one and add its bar in CSS.
 const letters = (word) => [...word].map((c) => c === "Đ" ? '<i class="big-d">D</i>' : c === "đ" ? '<i class="small-d">d</i>' : `<i>${c === " " ? "&nbsp;" : c}</i>`).join("");
 
 const nav = (root, here = "") => `<header class="nav" data-nav>
-  <a class="brand" href="${root}index.html" aria-label="Kidhar, home">Kidhar${mark}</a>
+  <a class="brand" href="${root}index.html" aria-label="Overmorrow, home">${mark}Overmorrow</a>
   <nav aria-label="Main">
     <a href="${root}index.html#trips">Trips</a>
     <a href="${root}dates.html"${here === "dates.html" ? ' aria-current="page"' : ""}>Dates</a>
@@ -68,7 +68,7 @@ const nav = (root, here = "") => `<header class="nav" data-nav>
   <button class="menu-open" type="button" aria-haspopup="dialog" data-menu-open>Menu</button>
 </header>
 <dialog class="menu" aria-label="Menu" data-menu>
-  <div class="menu-top"><span class="brand">Kidhar${mark}</span><button type="button" data-menu-close>Close</button></div>
+  <div class="menu-top"><span class="brand">${mark}Overmorrow</span><button type="button" data-menu-close>Close</button></div>
   <ul class="menu-trips">${trips.map((t) => `<li><a href="${root}trips/${t.id}.html">${t.name}</a></li>`).join("")}</ul>
   <ul>
     <li><a href="${root}dates.html">Dates</a></li>
@@ -168,7 +168,7 @@ const ask = (chosen) => `<section class="ask" id="ask">
     <p>Tell us where and when. Asking doesn't book anything.</p>
     <div class="ticket" aria-hidden="true" data-ticket>
       <div class="ticket-main">
-        <p class="ticket-brand">Kidhar${mark}</p>
+        <p class="ticket-brand">${mark}Overmorrow</p>
         <p class="ticket-way"><b>BOM</b><svg viewBox="0 0 90 20"><path d="M4 16Q45 -8 86 16"/></svg><b data-t="code">IST</b></p>
         <dl><div><dt>Traveller</dt><dd data-t="name">You</dd></div><div><dt>Month</dt><dd data-t="month"></dd></div></dl>
       </div>
@@ -222,10 +222,10 @@ const ask = (chosen) => `<section class="ask" id="ask">
 </section>`;
 
 const foot = (root) => `<footer>
-  <p class="brand">Kidhar${mark}</p>
+  <p class="brand">${mark}Overmorrow</p>
   <ul>${trips.map((t) => `<li><a href="${root}trips/${t.id}.html">${t.name}</a></li>`).join("")}</ul>
   <div>
-    <p>Kidhar is a sample website designed and built by <a href="https://github.com/devt2401">Devavrat Tiwari</a>. The company, trips and prices are made up. The photos are real.</p>
+    <p>Overmorrow is a sample website designed and built by <a href="https://github.com/devt2401">Devavrat Tiwari</a>. The company, trips and prices are made up. The photos are real.</p>
     <details>
       <summary>Photo credits</summary>
       <ul>${credits.map((c) => `<li><a href="${c.source}">${c.title}</a> by ${c.creator}, <a href="${c.terms}">${c.license}</a></li>`).join("")}</ul>
@@ -336,7 +336,7 @@ const questionsSection = `<section class="questions">
 </section>`;
 
 // A small page: header, one or two sections, footer.
-const page = (file, title, description, body) => writeFileSync(file, tidy(`${head("", `${title} | Kidhar`, description, "")}
+const page = (file, title, description, body) => writeFileSync(file, tidy(`${head("", `${title} | Overmorrow`, description, "")}
 <body class="inner">
 <a class="skip" href="#main">Skip to the page</a>
 ${nav("", file)}
@@ -350,20 +350,23 @@ ${foot("")}`));
 const shots = [...new Map(trips.flatMap((t) => t.stops).map((s) => [s.photo, s])).values()];
 const first = trips[0];
 
-const home = `${head("", "Kidhar? Five small group trips a year", "Five small group trips from India, planned day by day. A sample travel website.", "")}
+const home = `${head("", "Overmorrow: five small group trips a year", "Five small group trips from India, planned day by day. A sample travel website.", "")}
 <body>
 <a class="skip" href="#trips">Skip to the trips</a>
 ${nav("")}
 <div class="opening" data-hero>
   <canvas data-globe aria-hidden="true"></canvas>
-  <h1 aria-label="Kidhar?" data-word><span class="layer" aria-hidden="true" style="background-image:var(--shade),url(photos/cappadocia-sky.webp)">${letters("Kidhar?")}</span></h1>
-  <div class="opening-words">
-    <p class="opening-line">Five trips <span class="cap" aria-hidden="true">${trips.map((t, i) => `<img src="photos/${t.panel}-900.webp" alt="" style="object-position:${t.panelFocus}" data-for="${t.id}"${i ? ' loading="lazy"' : ' class="on"'}>`).join("")}</span> a&nbsp;year. Twelve seats <span class="cap cap-seats" aria-hidden="true"><svg viewBox="0 0 23.8 20.4">${seats()}</svg></span> on each.</p>
-    <p data-clock>Kidhar is Hindi for “where to?”</p>
-    <a class="button" href="trips/${first.id}.html" data-hero-link>See the ${first.name} trip</a>
-  </div>
+  <div class="glass" data-glass="photos/cappadocia-sky.webp">
+  <div class="glass-photo" aria-hidden="true"></div>
   <div class="picker" role="group" aria-label="Choose a trip to look at">
     ${trips.map((t, i) => `<button type="button" aria-pressed="${i === 0}" data-pick="${t.id}" style="--h:${t.hue}" data-name="${t.name}" data-zone="${t.zone}" data-place="${t.place}" data-say="${t.ask}" data-photo="photos/${t.id === "turkiye" ? "istanbul" : t.photo}.webp" data-city="${t.stops[0].name}" data-lng="${t.stops[0].lng}" data-lat="${t.stops[0].lat}">${t.name}<span>${t.days.length} days<span>, from ${rupees(t.price)}</span></span></button>`).join("\n    ")}
+  </div>
+  </div>
+  <h1 aria-label="Overmorrow" data-word><span class="layer" aria-hidden="true" style="background-image:var(--shade),url(photos/cappadocia-sky.webp)">${letters("Overmorrow")}</span></h1>
+  <div class="opening-words">
+    <p class="opening-line">Five trips <span class="cap" aria-hidden="true">${trips.map((t, i) => `<img src="photos/${t.panel}-900.webp" alt="" style="object-position:${t.panelFocus}" data-for="${t.id}"${i ? ' loading="lazy"' : ' class="on"'}>`).join("")}</span> a&nbsp;year. Twelve seats <span class="cap cap-seats" aria-hidden="true"><svg viewBox="0 0 23.8 20.4">${seats()}</svg></span> on each.</p>
+    <p data-clock>An old word for the day after tomorrow.</p>
+    <a class="button" href="trips/${first.id}.html" data-hero-link>See the ${first.name} trip</a>
   </div>
 </div>
 <main>
@@ -412,12 +415,13 @@ ${vanSection("h2", `<p><a href="prices.html">See what the price covers</a></p>`)
 </section>
 
 <section class="asks" aria-hidden="true">
-  <p>${[["Kidhar?", 84], ...trips.map((t) => [t.ask, t.hue])].map(([word, hue]) => `<span style="--h:${hue}">${letters(word)}</span>`).join(" ")}</p>
+  <p>${[["Where to?", 84], ...trips.map((t) => [t.ask, t.hue])].map(([word, hue]) => `<span style="--h:${hue}">${letters(word)}</span>`).join(" ")}</p>
 </section>
 
 <a class="closing" href="ask.html"><h2>Where would you like to go first?</h2><span class="button">Ask about a trip</span></a>
 </main>
 ${tripData}
+<script src="glass.js" defer></script>
 <script src="globe-dots.js" defer></script>
 <script src="globe.js" defer></script>
 ${foot("")}`;
@@ -434,7 +438,7 @@ mkdirSync("trips", { recursive: true });
 trips.forEach((t, i) => {
   const next = trips[(i + 1) % trips.length];
   const count = words[t.days.length];
-  const html = `${head("../", `${t.name} in ${t.days.length} days | Kidhar`, t.line, t.photo)}
+  const html = `${head("../", `${t.name} in ${t.days.length} days | Overmorrow`, t.line, t.photo)}
 <body style="--h:${t.hue}">
 <a class="skip" href="#days">Skip to the day plan</a>
 ${nav("../")}

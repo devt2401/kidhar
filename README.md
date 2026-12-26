@@ -1,4 +1,4 @@
-# Kidhar, a sample travel website
+# Overmorrow, a sample travel website
 
 A made-up travel company with five group trips. Plain HTML, CSS and JavaScript, with no packages to install.
 
@@ -6,6 +6,7 @@ A made-up travel company with five group trips. Plain HTML, CSS and JavaScript, 
 - `build.mjs`: turns that file into the home, dates, prices and enquiry pages, plus five trip pages
 - `style.css`: how it looks. Each trip has one `hue` in `trips.mjs`, and its colours are worked out from that
 - `globe.js` and `globe-dots.js`: the dotted globe on the home page
+- `glass.js`: the frosted glass behind the country picker
 - `lens.js`: the ripple on photos under the mouse
 - `site.js`: the big word, theme switch, photo ring, month chart, day map, price calculator and enquiry form
 - `src/maps.json`: map outlines, from Natural Earth (public domain)
