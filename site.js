@@ -16,11 +16,13 @@ if (hero) {
   let layer = $(".layer", word);
   let widths = [], base = 100;
 
+  // The word is written twice in the same place: a clear photo below, and frosted glass on top.
   // Stretch the letters until the word is exactly as wide as the page. Then remember each letter's place.
+  const NARROW = 68; // any narrower and the letters run into each other
   const fit = () => {
     const room = word.clientWidth;
     layer.style.fontSize = "";
-    let low = 50, high = 150;
+    let low = NARROW, high = 150;
     for (let i = 0; i < 9; i++) {
       base = (low + high) / 2;
       layer.style.fontStretch = base + "%";
@@ -29,25 +31,49 @@ if (hero) {
     base = low;
     layer.style.fontStretch = base + "%";
     if (layer.scrollWidth > room + 1) layer.style.fontSize = `${room / layer.scrollWidth}em`;
-    widths = [...layer.children].map((letter) => ({ letter, wide: letter.offsetWidth, middle: letter.offsetLeft + letter.offsetWidth / 2, now: base }));
+    layer.querySelectorAll("i").forEach((letter) => { letter.style.fontStretch = ""; });
+    const [clear, frosted] = [...layer.children].map((copy) => [...copy.children]);
+    widths = clear.map((letter, i) => ({ letter, twin: frosted?.[i], wide: letter.offsetWidth, middle: letter.offsetLeft + letter.offsetWidth / 2, now: base }));
   };
-  const say = (text, photo) => {
-    const old = layer;
-    layer = old.cloneNode(false);
-    layer.style.backgroundImage = `var(--shade), url(${photo})`;
-    layer.append(...[...text].map((c) => {
+  // Freeze the word over: ask glass.js for a frosted copy of its photo, then fade that in.
+  const freeze = async () => {
+    const mine = layer;
+    if (!window.frost) return;
+    try {
+      const picture = await frost(mine.dataset.photo, mine.offsetWidth, mine.offsetHeight, document.documentElement.dataset.theme === "light");
+      const top = mine.children[1];
+      top.style.backgroundImage = `url(${picture})`;
+      top.classList.add("on");
+    } catch { /* the clear photo stays */ }
+  };
+  const copyOf = (text) => {
+    const copy = document.createElement("span");
+    copy.append(...[...text].map((c) => {
       const letter = document.createElement("i");
       if (c === "Đ") letter.className = "big-d";
       if (c === "đ") letter.className = "small-d";
       letter.textContent = { "Đ": "D", "đ": "d", " ": "\u00a0" }[c] ?? c;
       return letter;
     }));
+    return copy;
+  };
+  const say = (text, photo) => {
+    const old = layer;
+    layer = document.createElement("span");
+    layer.className = "layer";
+    layer.setAttribute("aria-hidden", "true");
+    layer.dataset.photo = photo;
+    const clear = copyOf(text), frosted = copyOf(text);
+    clear.style.backgroundImage = `var(--shade), url(${photo})`;
+    frosted.className = "frost";
+    layer.append(clear, frosted);
     word.append(layer);
     word.setAttribute("aria-label", text);
     fit();
+    freeze();
     if (calm) return $$(".layer", word).forEach((l) => l !== layer && l.remove());
     const sweep = { duration: 800, easing: "cubic-bezier(.7, 0, .2, 1)", fill: "both" };
-    layer.animate({ clipPath: ["inset(-20% 100% -20% 0)", "inset(-20% -5% -20% 0)"] }, sweep);
+    layer.animate({ clipPath: ["inset(-20% 100% -20% 0)", "inset(-20% -5% -20% 0)"] }, sweep).finished.then((a) => a.cancel());
     old.animate({ clipPath: ["inset(-20% -5% -20% 0)", "inset(-20% -5% -20% 100%)"] }, sweep).finished.then(() => old.remove());
   };
 
@@ -63,18 +89,49 @@ if (hero) {
       if (Math.abs(step) > 0.02) still = false;
       w.now += step;
       w.letter.style.fontStretch = w.now + "%";
+      if (w.twin) w.twin.style.fontStretch = w.now + "%";
     });
     moving = !still;
     if (moving) requestAnimationFrame(stretch);
   };
   const nudge = (x) => { mouseX = x; if (!moving && widths.length) { moving = true; requestAnimationFrame(stretch); } };
   if (!calm) {
-    hero.addEventListener("pointermove", (event) => event.pointerType === "mouse" && nudge(event.clientY < word.getBoundingClientRect().bottom + 60 ? event.clientX - word.getBoundingClientRect().left : null));
-    hero.addEventListener("pointerleave", () => nudge(null));
+    // The mouse also wipes the frost clear, and it freezes over again behind you.
+    hero.addEventListener("pointermove", (event) => {
+      if (event.pointerType !== "mouse") return;
+      const box = word.getBoundingClientRect();
+      const x = event.clientX - box.left, y = event.clientY - box.top;
+      const near = y > -20 && y < box.height + 40;
+      nudge(near ? x : null);
+      word.classList.toggle("wiped", near);
+      if (near) { word.style.setProperty("--x", `${x}px`); word.style.setProperty("--y", `${y}px`); }
+    });
+    hero.addEventListener("pointerleave", () => { nudge(null); word.classList.remove("wiped"); });
   }
-  document.fonts.load('750 40px "Anybody"').finally(fit);
+  document.fonts.load('750 40px "Anybody"').finally(() => { fit(); freeze(); });
+  document.addEventListener("themechange", freeze);
   let lastWidth = innerWidth;
-  addEventListener("resize", () => { if (innerWidth !== lastWidth) { lastWidth = innerWidth; fit(); } });
+  addEventListener("resize", () => { if (innerWidth !== lastWidth) { lastWidth = innerWidth; fit(); freeze(); } });
+
+  // New text settles in with a short fade, so you notice that it changed.
+  const settle = (element, text) => {
+    element.textContent = text;
+    if (!calm) element.animate({ opacity: [0, 1], translate: ["0 .35rem", "0 0"] }, { duration: 420, easing: "cubic-bezier(.16, 1, .3, 1)" });
+  };
+  // One patch of colour slides to the country you picked and takes on its hue.
+  const picker = $(".picker");
+  const patch = document.createElement("div");
+  patch.className = "patch";
+  patch.setAttribute("aria-hidden", "true");
+  const slide = () => {
+    const button = $('[data-pick][aria-pressed="true"]');
+    Object.assign(patch.style, { width: `${button.offsetWidth}px`, height: `${button.offsetHeight}px`, translate: `${button.offsetLeft}px ${button.offsetTop}px` });
+    patch.style.setProperty("--h", button.style.getPropertyValue("--h"));
+  };
+  picker.prepend(patch);
+  slide();
+  requestAnimationFrame(() => requestAnimationFrame(() => picker.classList.add("slides")));
+  new ResizeObserver(slide).observe(picker);
 
   const choose = (button) => {
     picks.forEach((b) => b.setAttribute("aria-pressed", b === button));
@@ -84,11 +141,12 @@ if (hero) {
       photo.classList.toggle("on", chosen);
     });
     link.href = `trips/${button.dataset.pick}.html`;
-    link.textContent = `See the ${button.dataset.name} trip`;
+    settle(link, `See the ${button.dataset.name} trip`);
+    slide();
     say(button.dataset.say, button.dataset.photo);
     // The real time right now in that place.
     const time = new Intl.DateTimeFormat("en-IN", { timeZone: button.dataset.zone, hour: "numeric", minute: "2-digit" }).format(new Date());
-    $("[data-clock]").textContent = `That’s “where to?” in ${button.dataset.name}, where it’s ${time}.`;
+    settle($("[data-clock]"), `That’s “where to?” in ${button.dataset.name}, where it’s ${time}.`);
     document.dispatchEvent(new CustomEvent("trippick", { detail: picks.indexOf(button) }));
   };
 
@@ -480,11 +538,6 @@ $("[data-copy]")?.addEventListener("click", async ({ currentTarget: button }) =>
 // 10. Header: hides on the way down, comes back on the way up.
 const nav = $("[data-nav]");
 let lastY = scrollY;
-// On the home page the header sits on the big sheet of glass, so it only needs its own once you scroll past.
-const sheet = $("[data-glass]");
-const onSheet = () => nav.classList.toggle("clear", Boolean(sheet) && scrollY < sheet.offsetHeight - nav.offsetHeight);
-onSheet();
-addEventListener("scroll", onSheet, { passive: true });
 addEventListener("scroll", () => {
   if (Math.abs(scrollY - lastY) < 6) return;
   nav.classList.toggle("away", scrollY > lastY && scrollY > 300);
