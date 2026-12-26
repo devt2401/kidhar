@@ -1,0 +1,301 @@
+// Small helpers
+const $ = (selector, root = document) => root.querySelector(selector);
+const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+const trips = JSON.parse($("#trip-data").textContent);
+const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const rupees = (n) => "₹" + n.toLocaleString("en-IN");
+const list = (names) => names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " and " + names.at(-1);
+
+// 1. Opening: the five buttons change the photo, the text colour and the link.
+const hero = $("[data-hero]");
+if (hero) {
+  const link = $("[data-hero-link]");
+  $$("[data-pick]").forEach((button) => button.addEventListener("click", () => {
+    $$("[data-pick]").forEach((b) => b.setAttribute("aria-pressed", b === button));
+    $$("[data-for]", hero).forEach((photo) => {
+      const chosen = photo.dataset.for === button.dataset.pick;
+      if (chosen && photo.tagName === "IMG") photo.loading = "eager";
+      photo.classList.toggle("on", chosen);
+    });
+    hero.dataset.tone = button.dataset.tone;
+    link.href = `trips/${button.dataset.pick}.html`;
+    link.textContent = `See the ${button.dataset.name} trip`;
+  }));
+
+  // The balloons drift only while you can see them, and climb as you scroll away.
+  const frame = $(".frame", hero);
+  new IntersectionObserver(([entry]) => hero.classList.toggle("awake", entry.isIntersecting)).observe(hero);
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    addEventListener("scroll", () => {
+      if (scrollY < innerHeight) frame.style.setProperty("--rise", scrollY * 0.28);
+    }, { passive: true });
+  }
+}
+
+let chosenMonth = 0; // carried into the enquiry form
+
+// 2. Dates: picking a month lights up the trips that run then.
+const year = $("[data-year]");
+if (year) {
+  const showMonth = (month) => {
+    $$("[data-month]", year).forEach((b) => b.setAttribute("aria-pressed", +b.dataset.month === month));
+    const open = $$(".year-row", year).filter((row) => {
+      const runs = row.dataset.months.split(" ").includes(String(month));
+      row.classList.toggle("off", !runs);
+      $$("i", row).forEach((cell, i) => cell.classList.toggle("now", runs && i + 1 === month));
+      return runs;
+    }).map((row) => row.dataset.name);
+    $$(".world g[data-name]").forEach((g) => g.classList.toggle("off", !open.includes(g.dataset.name)));
+    chosenMonth = month;
+    $("[data-answer]").textContent = `In ${months[month - 1]} you can go to ${list(open)}.`;
+  };
+  year.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-month]");
+    if (!button) return;
+    showMonth(+button.dataset.month);
+    fillMonths();
+  });
+}
+
+// 3. Day plan: the day nearest the middle of the screen moves the marker and swaps the photo.
+$$("[data-days]").forEach((section) => {
+  const items = $$("li[data-stop]", section);
+  const marker = $(".marker", section);
+  const caption = $("figcaption", section);
+  const show = (item) => {
+    items.forEach((other) => other.classList.toggle("now", other === item));
+    const stop = $(`g[data-stop="${item.dataset.stop}"]`, section);
+    $$("g[data-stop]", section).forEach((g) => g.classList.toggle("now", g === stop));
+    $$("[data-days] .days-photo img").filter((p) => section.contains(p)).forEach((p) => p.classList.toggle("on", p.dataset.photo === item.dataset.photo));
+    caption.textContent = item.dataset.caption;
+  };
+  const watcher = new IntersectionObserver((entries) => {
+    entries.filter((entry) => entry.isIntersecting).forEach((entry) => show(entry.target));
+  }, { rootMargin: "-50% 0px -49% 0px" });
+  items.forEach((item) => watcher.observe(item));
+  show(items[0]);
+
+  // Between two days the marker travels along the line, in step with your scrolling.
+  const spot = (item) => {
+    const { x, y } = $(`g[data-stop="${item.dataset.stop}"]`, section).dataset;
+    return [+x, +y];
+  };
+  const travel = () => {
+    const middle = innerHeight / 2;
+    const tops = items.map((item) => item.getBoundingClientRect().top);
+    const i = Math.max(0, tops.findLastIndex((top) => top <= middle));
+    const [x1, y1] = spot(items[i]);
+    const [x2, y2] = spot(items[i + 1] ?? items[i]);
+    const gone = i + 1 < items.length ? Math.min(1, Math.max(0, (middle - tops[i]) / (tops[i + 1] - tops[i]))) : 0;
+    marker.style.transform = `translate(${x1 + (x2 - x1) * gone}px, ${y1 + (y2 - y1) * gone}px)`;
+  };
+  let waiting = false;
+  addEventListener("scroll", () => {
+    if (waiting) return;
+    waiting = true;
+    requestAnimationFrame(() => { waiting = false; travel(); });
+  }, { passive: true });
+  travel();
+});
+
+// 4. Prices: the van fills up and the total follows.
+// Two people share a room. An odd traveller out pays for their own.
+const priceFor = (trip, people, ownRooms) => {
+  const singles = ownRooms ? people : people % 2;
+  return { singles, total: people * trip.price + singles * trip.single };
+};
+const prices = $("[data-prices]");
+if (prices) {
+  const seats = $$(".seat", prices);
+  const count = $("[data-count]", prices);
+  const select = $("#price-trip");
+  const ownRoom = $("[data-own-room]", prices);
+  let people = 2;
+  const update = () => {
+    const trip = trips.find((t) => t.id === select.value);
+    const { singles, total } = priceFor(trip, people, ownRoom.checked);
+    count.textContent = people;
+    seats.forEach((seat, i) => seat.classList.toggle("taken", i < people));
+    $("[data-total]", prices).textContent = rupees(total);
+    $("[data-sum]", prices).textContent = `${people} × ${rupees(trip.price)}` + (singles ? ` + ${singles} own room${singles > 1 ? "s" : ""} at ${rupees(trip.single)}` : "");
+    $("[data-step='-1']", prices).disabled = people === 1;
+    $("[data-step='1']", prices).disabled = people === 12;
+  };
+  $$("[data-step]", prices).forEach((b) => b.addEventListener("click", () => {
+    people = Math.min(12, Math.max(1, people + Number(b.dataset.step)));
+    update();
+  }));
+  // Clicking a seat fills the van up to that seat.
+  seats.forEach((seat, i) => seat.addEventListener("click", () => { people = i + 1; update(); }));
+  $("[data-take-seats]", prices).addEventListener("click", () => {
+    form.trip.value = select.value;
+    form.people.value = people;
+    if (ownRoom.checked && !form.note.value) form.note.value = "Everyone would like their own room.";
+    fillMonths();
+  });
+  select.addEventListener("change", update);
+  ownRoom.addEventListener("change", update);
+  update();
+}
+
+// 5. Enquiry form: check the answers, then show them back.
+const form = $("[data-ask]");
+const receipt = $("[data-receipt]");
+const estimate = () => {
+  const people = +form.people.value;
+  const trip = trips.find((t) => t.id === form.trip.value);
+  const valid = Number.isInteger(people) && people >= 1 && people <= 12;
+  $("[data-estimate]").textContent = valid ? `Sample price for ${people}: ${rupees(priceFor(trip, people, false).total)}` : "";
+};
+const fillMonths = () => {
+  const trip = trips.find((t) => t.id === form.trip.value);
+  const before = form.month.value;
+  form.month.replaceChildren(...trip.months.map((m) => new Option(months[m - 1], m)));
+  const month = [chosenMonth, +before].find((m) => trip.months.includes(m));
+  if (month) form.month.value = month;
+  estimate();
+};
+form.trip.addEventListener("change", fillMonths);
+form.people.addEventListener("input", estimate);
+form.month.addEventListener("change", () => { chosenMonth = +form.month.value; });
+fillMonths();
+
+const problems = {
+  people: (v) => (Number.isInteger(+v) && +v >= 1 && +v <= 12 ? "" : "Enter a number from 1 to 12."),
+  name: (v) => (v.trim() ? "" : "Enter your name."),
+  email: (v) => (/^\S+@\S+\.\S+$/.test(v) ? "" : "Enter an email address, like name@example.com."),
+};
+const check = (field) => {
+  const message = problems[field](form.elements[field].value);
+  $(`#${field}-error`).textContent = message;
+  form.elements[field].toggleAttribute("aria-invalid", Boolean(message));
+  return !message;
+};
+Object.keys(problems).forEach((field) => form.elements[field].addEventListener("input", () => {
+  if (form.elements[field].hasAttribute("aria-invalid")) check(field);
+}));
+
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const wrong = Object.keys(problems).filter((field) => !check(field));
+  if (wrong.length) return form.elements[wrong[0]].focus();
+  const answers = {
+    Trip: form.trip.selectedOptions[0].text,
+    Month: form.month.selectedOptions[0].text,
+    Travellers: form.people.value,
+    Name: form.elements.name.value,
+    Email: form.email.value,
+    Phone: form.phone.value,
+    Note: form.note.value,
+  };
+  $("dl", receipt).replaceChildren(...Object.entries(answers).filter(([, v]) => v.trim()).map(([label, value]) => {
+    const row = document.createElement("div");
+    const dt = document.createElement("dt");
+    const dd = document.createElement("dd");
+    dt.textContent = label;
+    dd.textContent = value; // textContent, so nobody can sneak HTML into the page
+    row.append(dt, dd);
+    return row;
+  }));
+  form.hidden = true;
+  receipt.hidden = false;
+  receipt.focus();
+});
+$("[data-again]").addEventListener("click", () => {
+  receipt.hidden = true;
+  form.hidden = false;
+  form.trip.focus();
+});
+
+// 6. Trip pages: print the plan, and keep an "Ask" button in reach on phones.
+$("[data-print]")?.addEventListener("click", () => print());
+const askBar = $("[data-ask-bar]");
+if (askBar) {
+  const inView = new Set();
+  const watcher = new IntersectionObserver((entries) => {
+    entries.forEach((e) => (e.isIntersecting ? inView.add(e.target) : inView.delete(e.target)));
+    askBar.classList.toggle("away", inView.size > 0);
+  });
+  [$(".hero"), $(".offer"), $("#ask"), $(".next-trip"), $("footer")].forEach((el) => watcher.observe(el));
+}
+
+// 7. Which trip suits you: the best match moves to the top of the list.
+const match = $("[data-match]");
+if (match) {
+  const rows = $$("li[data-trip]", match);
+  const budget = $("#budget");
+  const liked = new Set();
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const sort = () => {
+    const score = (row) => row.dataset.likes.split("|").filter((l) => liked.has(l)).length;
+    const cost = (row) => trips.find((t) => t.id === row.dataset.trip).price;
+    const fits = (row) => cost(row) <= +budget.value;
+    const sorted = [...rows].sort((a, b) => fits(b) - fits(a) || score(b) - score(a) || cost(a) - cost(b));
+    rows.forEach((row) => {
+      row.classList.toggle("off", !fits(row));
+      $$("[data-l]", row).forEach((tag) => tag.classList.toggle("hit", liked.has(tag.dataset.l)));
+    });
+    $("ol", match).append(...sorted);
+    const good = sorted.filter(fits);
+    const name = $("strong", sorted[0]).textContent;
+    $("[data-match-answer]").textContent = !good.length ? "No trip fits that budget yet. Try moving it up."
+      : !liked.size ? `${good.length === 5 ? "All five trips fit" : good.length === 1 ? "One trip fits" : `${good.length} trips fit`} your budget. Pick what you like to sort them.`
+      : score(sorted[0]) ? `Start with ${name}. It has ${list([...liked].filter((l) => sorted[0].dataset.likes.split("|").includes(l)).map((l) => l.toLowerCase()))}.`
+      : "Nothing in your budget has that. Try another pick or a higher budget.";
+  };
+  const showBudget = () => { $("[data-budget]").textContent = rupees(+budget.value); };
+  const update = () => (document.startViewTransition && !calm ? document.startViewTransition(sort) : sort());
+  $$("[data-like]", match).forEach((button) => button.addEventListener("click", () => {
+    const on = !liked.delete(button.dataset.like);
+    if (on) liked.add(button.dataset.like);
+    button.setAttribute("aria-pressed", on);
+    update();
+  }));
+  budget.addEventListener("input", showBudget);
+  budget.addEventListener("change", update);
+  showBudget();
+  sort();
+}
+
+// 8. Photos: click one to open it large, then use the arrow keys.
+const viewer = $("[data-viewer]");
+if (viewer) {
+  const shots = $$("[data-shot]");
+  let at = 0;
+  const show = (i) => {
+    at = (i + shots.length) % shots.length;
+    $("img", viewer).src = shots[at].dataset.large;
+    $("img", viewer).alt = $("p", viewer).textContent = shots[at].dataset.text;
+  };
+  shots.forEach((shot, i) => shot.addEventListener("click", () => { show(i); viewer.showModal(); }));
+  $$("[data-move]", viewer).forEach((b) => b.addEventListener("click", () => show(at + Number(b.dataset.move))));
+  $("[data-close]", viewer).addEventListener("click", () => viewer.close());
+  viewer.addEventListener("click", (e) => { if (e.target === viewer) viewer.close(); });
+  viewer.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight") show(at + 1);
+    if (e.key === "ArrowLeft") show(at - 1);
+  });
+  viewer.addEventListener("close", () => shots[at].focus());
+}
+
+// 9. Packing list: the ticks are remembered on this device.
+const pack = $("[data-pack]");
+if (pack) {
+  const key = "pack-" + pack.dataset.pack;
+  const boxes = $$("input", pack);
+  let saved = [];
+  try { saved = JSON.parse(localStorage.getItem(key)) ?? []; } catch { /* storage can be blocked */ }
+  boxes.forEach((box, i) => { box.checked = saved.includes(i); });
+  const count = () => {
+    const done = boxes.flatMap((box, i) => (box.checked ? [i] : []));
+    $("[data-pack-count]").textContent = done.length === boxes.length ? "All packed." : `${done.length} of ${boxes.length} packed`;
+    try { localStorage.setItem(key, JSON.stringify(done)); } catch { /* storage can be blocked */ }
+  };
+  pack.addEventListener("change", count);
+  count();
+}
+
+$("[data-copy]")?.addEventListener("click", async ({ currentTarget: button }) => {
+  try { await navigator.clipboard.writeText(location.href.split("#")[0]); button.textContent = "Link copied"; }
+  catch { button.textContent = "Copy it from the address bar"; }
+});

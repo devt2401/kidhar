@@ -1,0 +1,408 @@
+// Turns src/trips.mjs into index.html and one page per trip.
+// Run it with: node build.mjs   (no packages to install)
+import { writeFileSync, mkdirSync, readFileSync } from "node:fs";
+import { trips, monthNames } from "./src/trips.mjs";
+
+const credits = JSON.parse(readFileSync("src/credits.json", "utf8"));
+const maps = JSON.parse(readFileSync("src/maps.json", "utf8"));
+const rupees = (n) => "₹" + n.toLocaleString("en-IN");
+const words = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+
+// "April to June, September to October" from [4, 5, 6, 9, 10], including runs that cross New Year.
+function monthText(months) {
+  const starts = months.filter((m) => !months.includes(m === 1 ? 12 : m - 1));
+  return starts.map((start) => {
+    let end = start;
+    while (months.includes((end % 12) + 1)) end = (end % 12) + 1;
+    return start === end ? monthNames[start - 1] : `${monthNames[start - 1]} to ${monthNames[end - 1]}`;
+  }).join(", ");
+}
+
+const img = (root, name, alt, sizes, extra = "") =>
+  `<img src="${root}photos/${name}.webp" srcset="${root}photos/${name}-900.webp 900w, ${root}photos/${name}.webp 1920w" sizes="${sizes}" alt="${alt}" ${extra}>`;
+
+const altFor = (name) => trips.flatMap((t) => t.stops).find((s) => s.photo === name)?.caption ?? "";
+
+function head(root, title, description, preload) {
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title>
+<meta name="description" content="${description}">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#10222d">
+<link rel="icon" href="${root}icon.svg" type="image/svg+xml">
+<link rel="preload" as="image" href="${root}photos/${preload}.webp" fetchpriority="high">
+<link rel="stylesheet" href="${root}font.css">
+<link rel="stylesheet" href="${root}style.css">
+<script src="${root}site.js" defer></script>
+</head>`;
+}
+
+const nav = (root) => `<header class="nav">
+  <a class="brand" href="${root}index.html" aria-label="Twelve Seats, home">Twelve Seats</a>
+  <nav aria-label="Main">
+    <a href="${root}index.html#trips">Trips</a>
+    <a href="${root}index.html#dates">Dates</a>
+    <a href="${root}index.html#match">Find a trip</a>
+    <a href="${root}index.html#prices">Prices</a>
+    <a class="nav-ask" href="#ask">Ask about a trip</a>
+  </nav>
+</header>`;
+
+// The coast and the stops come from src/maps.json, so the map is to scale.
+function route(trip) {
+  const map = maps.route[trip.id];
+  const place = { right: [20, 6, "start"], left: [-20, 6, "end"], "above-left": [-10, -18, "end"], "above-right": [-8, -20, "start"], "below-left": [-6, 34, "end"] };
+  return `<svg class="route" viewBox="0 0 480 320" role="img" aria-label="Map of the route from ${trip.stops.map((s) => s.name).join(" to ")}">
+    <path class="land" d="${map.land}"/><path class="home" d="${map.home}"/>
+    <polyline points="${map.stops.map((p) => p.join(",")).join(" ")}"/>
+    ${map.stops.map(([x, y], i) => { const [dx, dy, a] = place[trip.stops[i].label]; return `<g data-stop="${i}" data-x="${x}" data-y="${y}"><circle cx="${x}" cy="${y}" r="6"/><text x="${x + dx}" y="${y + dy}" text-anchor="${a}">${trip.stops[i].name}</text></g>`; }).join("\n    ")}
+    <circle class="marker" r="11" style="transform:translate(${map.stops[0][0]}px,${map.stops[0][1]}px)"/>
+  </svg>`;
+}
+
+// A trip's country with its route, for the big panels on the home page.
+const outline = (trip) => `<svg class="outline" viewBox="0 0 360 360" aria-hidden="true">
+    <path d="${maps.country[trip.id].path}"/>
+    <polyline pathLength="1" points="${maps.country[trip.id].stops.map((p) => p.join(",")).join(" ")}"/>
+    ${maps.country[trip.id].stops.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="7"/>`).join("")}
+  </svg>`;
+
+// The world map: one curved line from Mumbai to the first stop of each trip.
+function world() {
+  const [fx, fy] = maps.world.from;
+  const side = { turkiye: [0, -16, "middle"], vietnam: [14, 5, "start"], morocco: [-12, -10, "end"], egypt: [-14, 16, "end"], peru: [-16, 5, "end"] };
+  return `<svg class="world" viewBox="0 0 1000 440" aria-hidden="true">
+    <path class="land" d="${maps.world.land}"/>
+    ${trips.map((t) => { const { path, at: [x, y] } = maps.world.to[t.id]; const [dx, dy, a] = side[t.id]; const lift = Math.hypot(x - fx, y - fy) * 0.28; return `<g data-name="${t.name}" style="--trip:${t.color}"><path class="country" d="${path}"/><path class="arc" pathLength="1" d="M${fx} ${fy}Q${((fx + x) / 2).toFixed(1)} ${((fy + y) / 2 - lift).toFixed(1)} ${x} ${y}"/><circle cx="${x}" cy="${y}" r="5"/><text x="${x + dx}" y="${y + dy}" text-anchor="${a}">${t.name}</text></g>`; }).join("\n    ")}
+    <circle class="start" cx="${fx}" cy="${fy}" r="5"/><text class="start" x="${fx}" y="${fy + 24}" text-anchor="middle">Mumbai</text>
+  </svg>`;
+}
+
+// Balloons lifted out of the photo so they can drift. x, y and width are % of the photo.
+const balloons = [["b", 61.5, 20, 3.5, 1], ["c", 66.5, 26, 3.2, 1.6], ["d", 71, 9, 4.2, 2.3], ["e", 79.5, 19.5, 2.9, 1.3], ["a", 88.5, 7.5, 2.9, 1.8], ["f", 55.3, 40, 2.2, .7]];
+
+function days(root, trip, title, more = "") {
+  const photos = [...new Set(trip.stops.map((s) => s.photo))];
+  return `<section class="days" id="days" style="--trip:${trip.color}" data-days>
+  <div class="days-side">
+    <div class="days-stick">
+      <h2>${title}</h2>
+      ${route(trip)}
+      <figure class="days-photo">
+        ${photos.map((p) => img(root, p, altFor(p), "(max-width: 860px) 100vw, 45vw", `loading="lazy" data-photo="${p}"${p === trip.stops[0].photo ? ' class="on"' : ""}`)).join("\n        ")}
+        <figcaption>${trip.stops[0].caption}</figcaption>
+      </figure>
+    </div>
+  </div>
+  <div class="days-list">
+    <ol>
+      ${trip.days.map(([stop, name, text], i) => `<li data-stop="${stop}" data-photo="${trip.stops[stop].photo}" data-caption="${trip.stops[stop].caption}">
+        <p class="day-n">Day ${i + 1}, ${trip.stops[stop].name}</p>
+        <h3>${name}</h3>
+        <p>${text}</p>
+      </li>`).join("\n      ")}
+    </ol>
+    ${more}
+  </div>
+</section>`;
+}
+
+const included = `<section class="included" id="included">
+  <h2>What the price covers</h2>
+  <div class="covers">
+    <div>
+      <h3>We pay for</h3>
+      <ul>
+        <li>Hotels, with breakfast every day</li>
+        <li>Flights, trains and the van between stops</li>
+        <li>Airport rides at both ends</li>
+        <li>A guide who stays with the group</li>
+        <li>Entry tickets for places in the day plan</li>
+      </ul>
+    </div>
+    <div>
+      <h3>You pay for</h3>
+      <ul>
+        <li>Flights from India and back</li>
+        <li>Your visa and travel insurance</li>
+        <li>Lunches and dinners, unless the day plan says so</li>
+        <li>Extras you choose, like a balloon ride</li>
+      </ul>
+    </div>
+  </div>
+</section>`;
+
+const ask = (chosen) => `<section class="ask" id="ask">
+  <div class="ask-intro">
+    <h2>Ask about a trip</h2>
+    <p>Tell us where and when. Asking doesn't book anything.</p>
+  </div>
+  <form novalidate data-ask>
+    <div class="field wide">
+      <label for="trip">Trip</label>
+      <select id="trip" name="trip">${trips.map((t) => `<option value="${t.id}"${t.id === chosen ? " selected" : ""}>${t.name}, ${t.days.length} days</option>`).join("")}</select>
+    </div>
+    <div class="field">
+      <label for="month">Month</label>
+      <select id="month" name="month"></select>
+    </div>
+    <div class="field">
+      <label for="people">Travellers</label>
+      <input id="people" name="people" type="number" inputmode="numeric" min="1" max="12" value="2" required aria-describedby="people-error">
+      <p class="error" id="people-error"></p>
+    </div>
+    <div class="field wide">
+      <label for="name">Your name</label>
+      <input id="name" name="name" autocomplete="name" required aria-describedby="name-error">
+      <p class="error" id="name-error"></p>
+    </div>
+    <div class="field">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="email" required aria-describedby="email-error">
+      <p class="error" id="email-error"></p>
+    </div>
+    <div class="field">
+      <label for="phone">Phone (optional)</label>
+      <input id="phone" name="phone" type="tel" autocomplete="tel">
+    </div>
+    <div class="field wide">
+      <label for="note">Anything we should know? (optional)</label>
+      <textarea id="note" name="note" rows="3"></textarea>
+    </div>
+    <div class="send wide">
+      <p class="estimate wide" aria-live="polite" data-estimate></p>
+      <button class="button" type="submit">Preview my enquiry</button>
+      <p>This is a sample site, so nothing is sent or saved.</p>
+    </div>
+  </form>
+  <div class="receipt" hidden tabindex="-1" data-receipt>
+    <h3>Your enquiry</h3>
+    <dl></dl>
+    <p>On a real site, this would now be emailed to the travel company.</p>
+    <button class="button quiet" type="button" data-again>Change my answers</button>
+  </div>
+</section>`;
+
+const foot = (root) => `<footer>
+  <p class="foot-name" aria-hidden="true">Twelve Seats</p>
+  <div class="foot-text">
+    <p>Twelve Seats is a sample website designed and built by <a href="https://github.com/devt2401">Devavrat Tiwari</a>. The company, trips and prices are made up. The photos are real.</p>
+    <details>
+      <summary>Photo credits</summary>
+      <ul>${credits.map((c) => `<li><a href="${c.source}">${c.title}</a> by ${c.creator}, <a href="${c.terms}">${c.license}</a></li>`).join("")}</ul>
+    </details>
+  </div>
+</footer>
+</body>
+</html>`;
+
+// ---------- Home ----------
+const shots = [...new Map(trips.flatMap((t) => t.stops).map((s) => [s.photo, s])).values()];
+const first = trips[0];
+const vietnam = trips.find((t) => t.id === "vietnam");
+
+const home = `${head("", "Twelve Seats: five small group trips a year", "Five small group trips from India, planned day by day. A sample travel website.", "cappadocia-sky")}
+<body>
+<a class="skip" href="#trips">Skip to the trips</a>
+<div class="hero" data-tone="${first.tone}" data-hero>
+  <div class="hero-photos">
+    <div class="sky on" data-for="${first.id}"><div class="frame">
+      <img src="photos/cappadocia-sky.webp" alt="${altFor(first.photo)}" fetchpriority="high">
+      ${balloons.map(([id, x, y, w, speed]) => `<span style="left:${x}%;top:${y}%;width:${w}%;--speed:${speed}"><img src="photos/balloons/${id}.webp" alt=""></span>`).join("")}
+    </div></div>
+    ${trips.slice(1).map((t) => img("", t.photo, altFor(t.photo), "100vw", `style="object-position:${t.focus}" data-for="${t.id}" loading="lazy"`)).join("\n    ")}
+  </div>
+  ${nav("")}
+  <div class="hero-words">
+    <h1>Five trips a year, planned day by day</h1>
+    <p>Small groups from India, never more than 12 people.</p>
+    <a class="button" href="trips/${first.id}.html" data-hero-link>See the ${first.name} trip</a>
+  </div>
+  <div class="picker" role="group" aria-label="Choose a trip to look at">
+    ${trips.map((t, i) => `<button type="button" aria-pressed="${i === 0}" data-pick="${t.id}" data-tone="${i ? "light" : "dark"}" data-name="${t.name}">
+      <img src="photos/${t.photo}-900.webp" alt="" loading="lazy" style="object-position:${t.focus}"><span>${t.name}</span>
+    </button>`).join("\n    ")}
+  </div>
+</div>
+<main>
+<section class="trips" id="trips" aria-label="The five trips">
+  ${trips.map((t) => `<article class="panel" id="panel-${t.id}" style="--trip:${t.color}">
+    <div class="panel-words">
+      <h2>${t.name}</h2>
+      <p>${t.line}</p>
+      ${outline(t)}
+      <div class="panel-end">
+        <p><strong>${t.days.length} days</strong><br>from ${rupees(t.price)}</p>
+        <a class="button dark" href="trips/${t.id}.html" aria-label="See the ${t.name} day plan">See the day plan</a>
+      </div>
+    </div>
+    <div class="panel-photo">${img("", t.panel, altFor(t.panel), "(max-width: 860px) 100vw, 62vw", `loading="lazy" style="object-position:${t.panelFocus}"`)}<p>${altFor(t.panel)}</p></div>
+  </article>`).join("\n  ")}
+</section>
+
+<section class="dates" id="dates">
+  <div class="dates-top">
+    <h2>When can you go?</h2>
+    <p class="dates-answer" aria-live="polite" data-answer>Pick a month to see which trips run.</p>
+  </div>
+  ${world()}
+  <div class="year" data-year>
+    <div class="year-months" role="group" aria-label="Month">
+      ${monthNames.map((m, i) => `<button type="button" aria-pressed="false" data-month="${i + 1}" aria-label="${m}"><span class="long">${m.slice(0, 3)}</span><span class="short">${m[0]}</span></button>`).join("")}
+    </div>
+    ${trips.map((t) => `<div class="year-row" style="--trip:${t.color}" data-months="${t.months.join(" ")}" data-name="${t.name}">
+      <a href="trips/${t.id}.html">${t.name}</a>
+      <p class="hidden">${monthText(t.months)}</p>
+      <div class="year-cells" aria-hidden="true">${monthNames.map((_, i) => `<i class="${t.months.includes(i + 1) ? "open" : ""}${t.months.includes(i + 1) && !t.months.includes(i || 12) ? " start" : ""}${t.months.includes(i + 1) && !t.months.includes(((i + 1) % 12) + 1) ? " end" : ""}"></i>`).join("")}</div>
+    </div>`).join("\n    ")}
+  </div>
+</section>
+
+<section class="match" id="match" data-match>
+  <h2>Which trip suits you?</h2>
+  <div class="match-controls">
+    <div class="likes" role="group" aria-label="What you like">
+      ${["Old cities", "Sea", "Mountains", "Ruins", "Food", "Desert"].map((l) => `<button type="button" aria-pressed="false" data-like="${l}">${l}</button>`).join("")}
+    </div>
+    <div class="budget">
+      <label for="budget">Most you'd spend, per person</label>
+      <output for="budget" data-budget></output>
+      <input id="budget" type="range" min="90000" max="220000" step="5000" value="220000">
+    </div>
+  </div>
+  <p class="match-answer" aria-live="polite" data-match-answer></p>
+  <ol class="match-list">
+    ${trips.map((t) => `<li data-trip="${t.id}" data-likes="${t.likes.join("|")}" style="--trip:${t.color};view-transition-name:row-${t.id}">
+      <a href="trips/${t.id}.html"><img src="photos/${t.photo}-900.webp" alt="" loading="lazy"><strong>${t.name}</strong></a>
+      <p class="match-likes">${t.likes.map((l) => `<span data-l="${l}">${l}</span>`).join(", ")}</p>
+      <p>${t.days.length} days</p>
+      <p>${t.walking} walking</p>
+      <p>${rupees(t.price)}</p>
+    </li>`).join("\n    ")}
+  </ol>
+</section>
+
+${days("", vietnam, "Eight days in Vietnam", `<a class="button" href="trips/vietnam.html">See the full Vietnam trip</a>`)}
+
+<section class="prices" id="prices" data-prices>
+  <div class="prices-form">
+    <h2>One van, 12 seats</h2>
+    <p>That's the whole group. Pick a seat to see a sample price.</p>
+    <div class="field"><label for="price-trip">Trip</label>
+      <select id="price-trip">${trips.map((t) => `<option value="${t.id}">${t.name}</option>`).join("")}</select></div>
+    <div class="stepper" role="group" aria-label="Travellers">
+      <span>Travellers</span>
+      <button type="button" data-step="-1" aria-label="One traveller fewer">−</button>
+      <output data-count>2</output>
+      <button type="button" data-step="1" aria-label="One traveller more">+</button>
+    </div>
+    <label class="check"><input type="checkbox" data-own-room> Everyone gets their own room</label>
+    <div class="total" aria-live="polite">
+      <strong data-total></strong>
+      <span data-sum></span>
+    </div>
+    <a class="button dark" href="#ask" data-take-seats>Ask for these seats</a>
+    <p class="small">Sample prices, without flights from India.</p>
+  </div>
+  <svg class="van" viewBox="0 0 640 300" role="img" aria-label="A van seen from above with 12 passenger seats. Use the plus and minus buttons to fill them." data-van>
+    <rect class="wheel" x="96" y="14" width="74" height="22" rx="8"/><rect class="wheel" x="96" y="264" width="74" height="22" rx="8"/>
+    <rect class="wheel" x="462" y="14" width="74" height="22" rx="8"/><rect class="wheel" x="462" y="264" width="74" height="22" rx="8"/>
+    <path class="body" d="M52 28H520c62 0 100 40 100 122s-38 122-100 122H52c-20 0-32-12-32-32V60c0-20 12-32 32-32Z"/>
+    <path class="glass" d="M528 48c40 6 66 42 66 102s-26 96-66 102c14-30 20-64 20-102s-6-72-20-102Z"/>
+    ${[[0, 0], [0, 1], [0, 2], [1, 0], [1, 1], [1, 2], [2, 0], [2, 1], [2, 2], [3, 0], [3, 1], [3, 2]].map(([col, row]) => { const x = 366 - col * 98, y = [52, 112, 198][row]; return `<g class="seat" data-seat><rect x="${x}" y="${y}" width="58" height="50" rx="12"/><rect class="back" x="${x - 8}" y="${y + 3}" width="16" height="44" rx="8"/></g>`; }).join("\n    ")}
+    <g class="crew"><rect x="466" y="52" width="54" height="50" rx="12"/><rect x="466" y="198" width="54" height="50" rx="12"/><text x="493" y="83" text-anchor="middle">Driver</text><text x="493" y="229" text-anchor="middle">Guide</text></g>
+  </svg>
+</section>
+
+${included}
+
+<section class="gallery" id="gallery" aria-label="Photos" data-gallery>
+  <h2>Along the way</h2>
+  <div class="strip" tabindex="0" role="group" aria-label="Photos, scroll sideways">
+    ${shots.map((s, i) => `<button type="button" data-shot="${i}" data-large="photos/${s.photo}.webp" data-text="${s.caption}">${img("", s.photo, s.caption, "(max-width: 640px) 80vw, 40vw", 'loading="lazy"')}</button>`).join("\n    ")}
+  </div>
+  <dialog class="viewer" aria-label="Photo" data-viewer>
+    <img src="photos/${shots[0].photo}-900.webp" alt="" loading="lazy"><p></p>
+    <div><button type="button" class="button quiet" data-move="-1">Previous</button><button type="button" class="button quiet" data-move="1">Next</button><button type="button" class="button" data-close>Close</button></div>
+  </dialog>
+</section>
+
+<section class="next">
+  <h2>After you ask</h2>
+  <ol>
+    <li><h3>We reply with dates</h3><p>You get the departures for your month and the seats left on each.</p></li>
+    <li><h3>We talk it through</h3><p>Food, fitness, rooms, visas. Ask us anything before you decide.</p></li>
+    <li><h3>You hold your seats</h3><p>Pay a deposit when you're ready. Until then you owe nothing.</p></li>
+  </ol>
+</section>
+
+<section class="questions">
+  <h2>Good to know</h2>
+  <div>
+    <details><summary>Can I come on my own?</summary><p>Yes. If you come alone, the price above includes your own room.</p></details>
+    <details><summary>How fit do I need to be?</summary><p>You should be comfortable walking for two or three hours with breaks. Peru is harder, because Cusco is about 3,400 metres above sea level.</p></details>
+    <details><summary>Is there vegetarian food?</summary><p>Yes, on every trip. Tell us about Jain, vegan or allergy needs when you ask, so we can check each stop.</p></details>
+    <details><summary>Do you arrange visas?</summary><p>You apply yourself. We send the hotel and travel papers you need, and tell you where to find the official form.</p></details>
+    <details><summary>What if the weather is bad?</summary><p>The guide swaps days around when that helps. Balloon flights and boat trips only go when the operator says it's safe.</p></details>
+  </div>
+</section>
+
+${ask(first.id)}
+</main>
+<script type="application/json" id="trip-data">${JSON.stringify(trips.map(({ id, name, price, single, months }) => ({ id, name, price, single, months })))}</script>
+${foot("")}`;
+
+writeFileSync("index.html", home);
+
+// ---------- One page per trip ----------
+mkdirSync("trips", { recursive: true });
+trips.forEach((t, i) => {
+  const next = trips[(i + 1) % trips.length];
+  const count = words[t.days.length];
+  const page = `${head("../", `${t.name} in ${t.days.length} days | Twelve Seats`, t.line, t.photo)}
+<body>
+<a class="skip" href="#days">Skip to the day plan</a>
+<div class="hero trip-hero" data-tone="${t.tone}">
+  <div class="hero-photos">${img("../", t.photo, altFor(t.photo), "100vw", `class="on" fetchpriority="high" style="object-position:${t.focus};view-transition-name:${t.id}"`)}</div>
+  ${nav("../")}
+  <div class="hero-words">
+    <h1>${t.name}</h1>
+  </div>
+</div>
+<main>
+<div class="offer" style="--trip:${t.color}">
+  <p>${t.line}</p>
+  <a class="button" href="#ask">Ask about ${t.name}</a>
+</div>
+<dl class="facts" style="--trip:${t.color}">
+  <div><dt>Length</dt><dd>${t.days.length} days</dd></div>
+  <div><dt>Runs</dt><dd>${monthText(t.months)}</dd></div>
+  <div><dt>Sample price</dt><dd>${rupees(t.price)} each, sharing a room</dd></div>
+  <div><dt>Own room</dt><dd>${rupees(t.single)} more</dd></div>
+</dl>
+${days("../", t, `${count[0].toUpperCase() + count.slice(1)} days, ${words[t.stops.length]} stops`, `<div class="plan-tools"><button class="button dark" type="button" data-print>Print the day plan</button><button class="button line" type="button" data-copy>Copy the link</button></div>`)}
+<section class="food" style="--trip:${t.color}">
+  <h2>Eat this</h2>
+  <dl>${t.food.map(([dish, text]) => `<div><dt>${dish}</dt><dd>${text}</dd></div>`).join("")}</dl>
+</section>
+${included}
+<section class="pack" data-pack="${t.id}">
+  <div><h2>Pack for ${t.name}</h2><p data-pack-count aria-live="polite"></p></div>
+  <ul>${t.pack.map((p) => `<li><label><input type="checkbox"> <span>${p}</span></label></li>`).join("")}</ul>
+</section>
+${ask(t.id)}
+<a class="next-trip" href="${next.id}.html" style="--trip:${next.color}">
+  ${img("../", next.photo, "", "100vw", `loading="lazy" style="object-position:${next.focus};view-transition-name:${next.id}"`)}
+  <span>Next: ${next.name}</span>
+</a>
+</main>
+<div class="ask-bar" data-ask-bar><span>From ${rupees(t.price)}</span><a class="button" href="#ask">Ask about ${t.name}</a></div>
+<script type="application/json" id="trip-data">${JSON.stringify(trips.map(({ id, name, price, single, months }) => ({ id, name, price, single, months })))}</script>
+${foot("../")}`;
+  writeFileSync(`trips/${t.id}.html`, page);
+});
+console.log(`Built index.html and ${trips.length} trip pages.`);
