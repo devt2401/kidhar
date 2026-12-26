@@ -3,9 +3,9 @@
 A made-up travel company with five group trips. Plain HTML, CSS and JavaScript, with no packages to install.
 
 - `src/trips.mjs`: the trips, days, months and sample prices
-- `build.mjs`: turns that file into the home page and five trip pages
-- `style.css`: how it looks
-- `site.js`: the photo picker, month chart, day map, price calculator and enquiry form
+- `build.mjs`: turns that file into the home, dates, prices and enquiry pages, plus five trip pages
+- `style.css`: how it looks. Each trip has one `hue` in `trips.mjs`, and its colours are worked out from that
+- `site.js`: the photo picker, photo ring, month chart, day map, price calculator and enquiry form
 - `src/maps.json`: map outlines, from Natural Earth (public domain)
 - `serve.mjs`: opens it at http://localhost:4180
 

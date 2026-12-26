@@ -9,20 +9,20 @@
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <link rel="preload" as="image" href="../photos/chefchaouen.webp" fetchpriority="high">
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
 <link rel="stylesheet" href="../font.css">
 <link rel="stylesheet" href="../style.css">
 <script src="../site.js" defer></script>
 </head>
-<body>
+<body style="--h:255">
 <a class="skip" href="#days">Skip to the day plan</a>
 <header class="nav" data-nav>
   <a class="brand" href="../index.html" aria-label="Twelve Seats, home"><svg class="mark" viewBox="0 0 23.8 20.4" aria-hidden="true"><rect x="0.0" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="6.4" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="12.8" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="19.2" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="0.0" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="6.4" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="12.8" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="19.2" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="0.0" y="15.8" width="4.6" height="4.6" rx=".8"/><rect x="6.4" y="15.8" width="4.6" height="4.6" rx=".8"/><rect x="12.8" y="15.8" width="4.6" height="4.6" rx=".8"/><rect x="19.2" y="15.8" width="4.6" height="4.6" rx=".8"/></svg>Twelve Seats</a>
   <nav aria-label="Main">
     <a href="../index.html#trips">Trips</a>
-    <a href="../index.html#dates">Dates</a>
-    <a href="../index.html#match">Find a trip</a>
-    <a href="../index.html#prices">Prices</a>
-    <a href="#ask">Ask about a trip</a>
+    <a href="../dates.html">Dates</a>
+    <a href="../prices.html">Prices</a>
+    <a href="../ask.html">Ask about a trip</a>
   </nav>
   <button class="menu-open" type="button" aria-haspopup="dialog" data-menu-open>Menu</button>
 </header>
@@ -30,17 +30,16 @@
   <div class="menu-top"><span class="brand"><svg class="mark" viewBox="0 0 23.8 20.4" aria-hidden="true"><rect x="0.0" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="6.4" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="12.8" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="19.2" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="0.0" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="6.4" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="12.8" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="19.2" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="0.0" y="15.8" width="4.6" height="4.6" rx=".8"/><rect x="6.4" y="15.8" width="4.6" height="4.6" rx=".8"/><rect x="12.8" y="15.8" width="4.6" height="4.6" rx=".8"/><rect x="19.2" y="15.8" width="4.6" height="4.6" rx=".8"/></svg>Twelve Seats</span><button type="button" data-menu-close>Close</button></div>
   <ul class="menu-trips"><li><a href="../trips/turkiye.html">Türkiye</a></li><li><a href="../trips/vietnam.html">Vietnam</a></li><li><a href="../trips/morocco.html">Morocco</a></li><li><a href="../trips/egypt.html">Egypt</a></li><li><a href="../trips/peru.html">Peru</a></li></ul>
   <ul>
-    <li><a href="../index.html#dates">Dates</a></li>
-    <li><a href="../index.html#match">Find a trip</a></li>
-    <li><a href="../index.html#prices">Prices</a></li>
-    <li><a href="#ask">Ask about a trip</a></li>
+    <li><a href="../dates.html">Dates</a></li>
+    <li><a href="../prices.html">Prices</a></li>
+    <li><a href="../ask.html">Ask about a trip</a></li>
   </ul>
 </dialog>
 <div class="hero trip-hero">
   <div class="offer">
-    <h1>Morocco</h1>
+    <h1 aria-label="Morocco"><span aria-hidden="true" style="--i:0">M</span><span aria-hidden="true" style="--i:1">o</span><span aria-hidden="true" style="--i:2">r</span><span aria-hidden="true" style="--i:3">o</span><span aria-hidden="true" style="--i:4">c</span><span aria-hidden="true" style="--i:5">c</span><span aria-hidden="true" style="--i:6">o</span></h1>
     <p>White Tangier, blue Chefchaouen and the old city of Fes.</p>
-    <a class="button" href="#ask">Ask about Morocco</a>
+    <a class="button" href="../ask.html?trip=morocco">Ask about Morocco</a>
   </div>
   <div class="trip-hero-photo" style="view-transition-name:morocco"><img src="../photos/chefchaouen.webp" srcset="../photos/chefchaouen-900.webp 900w, ../photos/chefchaouen.webp 1920w" sizes="100vw" alt="The blue town of Chefchaouen" fetchpriority="high" style="object-position:60% 40%"></div>
 </div>
@@ -48,7 +47,7 @@
 <dl class="facts">
   <div><dt>Length</dt><dd>8 days</dd></div>
   <div><dt>Runs</dt><dd>March to May, September to November</dd></div>
-  <div><dt>Sample price</dt><dd>₹1,12,000 each, sharing a room</dd></div>
+  <div><dt>Sample price</dt><dd>₹1,12,000 each, sharing a room. <a href="../prices.html">What it covers</a></dd></div>
   <div><dt>Own room</dt><dd>₹22,000 more</dd></div>
 </dl>
 <section class="days" id="days" data-days>
@@ -129,90 +128,16 @@
   <h2>Eat this</h2>
   <dl><div><dt>Bissara</dt><dd>A thick split bean soup with olive oil and cumin.</dd></div><div><dt>Tagine</dt><dd>Slow-cooked meat or vegetables, named after its pot.</dd></div><div><dt>Pastilla</dt><dd>A crisp pie dusted with sugar, a speciality of Fes.</dd></div><div><dt>Mint tea</dt><dd>Green tea, fresh mint and a lot of sugar.</dd></div></dl>
 </section>
-<section class="included" id="included">
-  <h2>What the price covers</h2>
-  <div class="covers">
-    <div>
-      <h3>We pay for</h3>
-      <ul>
-        <li>Hotels, with breakfast every day</li>
-        <li>Flights, trains and the van between stops</li>
-        <li>Airport rides at both ends</li>
-        <li>A guide who stays with the group</li>
-        <li>Entry tickets for places in the day plan</li>
-      </ul>
-    </div>
-    <div>
-      <h3>You pay for</h3>
-      <ul>
-        <li>Flights from India and back</li>
-        <li>Your visa and travel insurance</li>
-        <li>Lunches and dinners, unless the day plan says so</li>
-        <li>Extras you choose, like a balloon ride</li>
-      </ul>
-    </div>
-  </div>
-</section>
 <section class="pack" data-pack="morocco">
   <div><h2>Pack for Morocco</h2><p data-pack-count aria-live="polite"></p></div>
   <ul><li><label><input type="checkbox"> <span>Shoes that suit steep, uneven lanes</span></label></li><li><label><input type="checkbox"> <span>A warm layer for evenings in the hills</span></label></li><li><label><input type="checkbox"> <span>Clothes that cover shoulders and knees</span></label></li><li><label><input type="checkbox"> <span>Sunscreen</span></label></li><li><label><input type="checkbox"> <span>A small day bag</span></label></li><li><label><input type="checkbox"> <span>Cash in small notes</span></label></li></ul>
 </section>
-<section class="ask" id="ask">
-  <div class="ask-intro">
-    <h2>Ask about a trip</h2>
-    <p>Tell us where and when. Asking doesn’t book anything.</p>
-  </div>
-  <form novalidate data-ask>
-    <div class="field wide">
-      <label for="trip">Trip</label>
-      <select id="trip" name="trip"><option value="turkiye">Türkiye, 9 days</option><option value="vietnam">Vietnam, 8 days</option><option value="morocco" selected>Morocco, 8 days</option><option value="egypt">Egypt, 9 days</option><option value="peru">Peru, 10 days</option></select>
-    </div>
-    <div class="field">
-      <label for="month">Month</label>
-      <select id="month" name="month"></select>
-    </div>
-    <div class="field">
-      <label for="people">Travellers</label>
-      <input id="people" name="people" type="number" inputmode="numeric" min="1" max="12" value="2" required aria-describedby="people-error">
-      <p class="error" id="people-error"></p>
-    </div>
-    <div class="field wide">
-      <label for="name">Your name</label>
-      <input id="name" name="name" autocomplete="name" required aria-describedby="name-error">
-      <p class="error" id="name-error"></p>
-    </div>
-    <div class="field">
-      <label for="email">Email</label>
-      <input id="email" name="email" type="email" autocomplete="email" required aria-describedby="email-error">
-      <p class="error" id="email-error"></p>
-    </div>
-    <div class="field">
-      <label for="phone">Phone (optional)</label>
-      <input id="phone" name="phone" type="tel" autocomplete="tel">
-    </div>
-    <div class="field wide">
-      <label for="note">Anything we should know? (optional)</label>
-      <textarea id="note" name="note" rows="3"></textarea>
-    </div>
-    <div class="send wide">
-      <p class="estimate wide" aria-live="polite" data-estimate></p>
-      <button class="button" type="submit">Preview my enquiry</button>
-      <p>This is a sample site, so nothing is sent or saved.</p>
-    </div>
-  </form>
-  <div class="receipt" hidden tabindex="-1" data-receipt>
-    <h3>Your enquiry</h3>
-    <dl></dl>
-    <p>On a real site, this would now be emailed to the travel company.</p>
-    <button class="button quiet" type="button" data-again>Change my answers</button>
-  </div>
-</section>
-<a class="next-trip" href="egypt.html">
+<a class="next-trip" href="egypt.html" style="--h:190">
   <img src="../photos/giza.webp" srcset="../photos/giza-900.webp 900w, ../photos/giza.webp 1920w" sizes="100vw" alt="" loading="lazy" style="object-position:60% 45%">
   <span>Next, Egypt</span>
 </a>
 </main>
-<div class="ask-bar" data-ask-bar><span>From ₹1,12,000</span><a class="button" href="#ask">Ask about Morocco</a></div>
+<div class="ask-bar" data-ask-bar><span>From ₹1,12,000</span><a class="button" href="../ask.html?trip=morocco">Ask about Morocco</a></div>
 <script type="application/json" id="trip-data">[{"id":"turkiye","name":"Türkiye","price":118000,"single":26000,"months":[4,5,6,9,10]},{"id":"vietnam","name":"Vietnam","price":92000,"single":18000,"months":[2,3,4,5,6,7]},{"id":"morocco","name":"Morocco","price":112000,"single":22000,"months":[3,4,5,9,10,11]},{"id":"egypt","name":"Egypt","price":98000,"single":20000,"months":[10,11,12,1,2,3,4]},{"id":"peru","name":"Peru","price":215000,"single":38000,"months":[5,6,7,8,9]}]</script>
 <footer>
   <p class="brand"><svg class="mark" viewBox="0 0 23.8 20.4" aria-hidden="true"><rect x="0.0" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="6.4" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="12.8" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="19.2" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="0.0" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="6.4" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="12.8" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="19.2" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="0.0" y="15.8" width="4.6" height="4.6" rx=".8"/><rect x="6.4" y="15.8" width="4.6" height="4.6" rx=".8"/><rect x="12.8" y="15.8" width="4.6" height="4.6" rx=".8"/><rect x="19.2" y="15.8" width="4.6" height="4.6" rx=".8"/></svg>Twelve Seats</p>

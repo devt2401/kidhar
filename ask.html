@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ask about a trip | Twelve Seats</title>
+<meta name="description" content="Ask about dates, prices or anything else.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
+<link rel="stylesheet" href="font.css">
+<link rel="stylesheet" href="style.css">
+<script src="site.js" defer></script>
+</head>
+<body class="inner">
+<a class="skip" href="#main">Skip to the page</a>
+<header class="nav" data-nav>
+  <a class="brand" href="index.html" aria-label="Twelve Seats, home"><svg class="mark" viewBox="0 0 23.8 20.4" aria-hidden="true"><rect x="0.0" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="6.4" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="12.8" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="19.2" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="0.0" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="6.4" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="12.8" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="19.2" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="0.0" y="15.8" width="4.6" height="4.6" rx=".8"/><rect x="6.4" y="15.8" width="4.6" height="4.6" rx=".8"/><rect x="12.8" y="15.8" width="4.6" height="4.6" rx=".8"/><rect x="19.2" y="15.8" width="4.6" height="4.6" rx=".8"/></svg>Twelve Seats</a>
+  <nav aria-label="Main">
+    <a href="index.html#trips">Trips</a>
+    <a href="dates.html">Dates</a>
+    <a href="prices.html">Prices</a>
+    <a href="ask.html" aria-current="page">Ask about a trip</a>
+  </nav>
+  <button class="menu-open" type="button" aria-haspopup="dialog" data-menu-open>Menu</button>
+</header>
+<dialog class="menu" aria-label="Menu" data-menu>
+  <div class="menu-top"><span class="brand"><svg class="mark" viewBox="0 0 23.8 20.4" aria-hidden="true"><rect x="0.0" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="6.4" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="12.8" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="19.2" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="0.0" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="6.4" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="12.8" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="19.2" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="0.0" y="15.8" width="4.6" height="4.6" rx=".8"/><rect x="6.4" y="15.8" width="4.6" height="4.6" rx=".8"/><rect x="12.8" y="15.8" width="4.6" height="4.6" rx=".8"/><rect x="19.2" y="15.8" width="4.6" height="4.6" rx=".8"/></svg>Twelve Seats</span><button type="button" data-menu-close>Close</button></div>
+  <ul class="menu-trips"><li><a href="trips/turkiye.html">Türkiye</a></li><li><a href="trips/vietnam.html">Vietnam</a></li><li><a href="trips/morocco.html">Morocco</a></li><li><a href="trips/egypt.html">Egypt</a></li><li><a href="trips/peru.html">Peru</a></li></ul>
+  <ul>
+    <li><a href="dates.html">Dates</a></li>
+    <li><a href="prices.html">Prices</a></li>
+    <li><a href="ask.html">Ask about a trip</a></li>
+  </ul>
+</dialog>
+<main id="main">
+<section class="ask" id="ask">
+  <div class="ask-intro">
+    <h1>Ask about a trip</h1>
+    <p>Tell us where and when. Asking doesn’t book anything.</p>
+  </div>
+  <form novalidate data-ask>
+    <div class="field wide">
+      <label for="trip">Trip</label>
+      <select id="trip" name="trip"><option value="turkiye" selected>Türkiye, 9 days</option><option value="vietnam">Vietnam, 8 days</option><option value="morocco">Morocco, 8 days</option><option value="egypt">Egypt, 9 days</option><option value="peru">Peru, 10 days</option></select>
+    </div>
+    <div class="field">
+      <label for="month">Month</label>
+      <select id="month" name="month"></select>
+    </div>
+    <div class="field">
+      <label for="people">Travellers</label>
+      <input id="people" name="people" type="number" inputmode="numeric" min="1" max="12" value="2" required aria-describedby="people-error">
+      <p class="error" id="people-error"></p>
+    </div>
+    <div class="field wide">
+      <label for="name">Your name</label>
+      <input id="name" name="name" autocomplete="name" required aria-describedby="name-error">
+      <p class="error" id="name-error"></p>
+    </div>
+    <div class="field">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" autocomplete="email" required aria-describedby="email-error">
+      <p class="error" id="email-error"></p>
+    </div>
+    <div class="field">
+      <label for="phone">Phone (optional)</label>
+      <input id="phone" name="phone" type="tel" autocomplete="tel">
+    </div>
+    <div class="field wide">
+      <label for="note">Anything we should know? (optional)</label>
+      <textarea id="note" name="note" rows="3"></textarea>
+    </div>
+    <div class="send wide">
+      <p class="estimate wide" aria-live="polite" data-estimate></p>
+      <button class="button" type="submit">Preview my enquiry</button>
+      <p>This is a sample site, so nothing is sent or saved.</p>
+    </div>
+  </form>
+  <div class="receipt" hidden tabindex="-1" data-receipt>
+    <h3>Your enquiry</h3>
+    <dl></dl>
+    <p>On a real site, this would now be emailed to the travel company.</p>
+    <button class="button quiet" type="button" data-again>Change my answers</button>
+  </div>
+</section>
+<section class="next">
+  <h2>After you ask</h2>
+  <ol>
+    <li><h3>We reply with dates</h3><p>You get the departures for your month and the seats left on each.</p></li>
+    <li><h3>We talk it through</h3><p>Food, fitness, rooms, visas. Ask us anything before you decide.</p></li>
+    <li><h3>You hold your seats</h3><p>Pay a deposit when you’re ready. Until then you owe nothing.</p></li>
+  </ol>
+</section>
+<section class="questions">
+  <h2>Good to know</h2>
+  <div>
+    <details><summary>Can I come on my own?</summary><p>Yes. If you come alone, the price above includes your own room.</p></details>
+    <details><summary>How fit do I need to be?</summary><p>You should be comfortable walking for two or three hours with breaks. Peru is harder, because Cusco is about 3,400 metres above sea level.</p></details>
+    <details><summary>Is there vegetarian food?</summary><p>Yes, on every trip. Tell us about Jain, vegan or allergy needs when you ask, so we can check each stop.</p></details>
+    <details><summary>Do you arrange visas?</summary><p>You apply yourself. We send the hotel and travel papers you need, and tell you where to find the official form.</p></details>
+    <details><summary>What if the weather is bad?</summary><p>The guide swaps days around when that helps. Balloon flights and boat trips only go when the operator says it’s safe.</p></details>
+  </div>
+</section>
+</main>
+<script type="application/json" id="trip-data">[{"id":"turkiye","name":"Türkiye","price":118000,"single":26000,"months":[4,5,6,9,10]},{"id":"vietnam","name":"Vietnam","price":92000,"single":18000,"months":[2,3,4,5,6,7]},{"id":"morocco","name":"Morocco","price":112000,"single":22000,"months":[3,4,5,9,10,11]},{"id":"egypt","name":"Egypt","price":98000,"single":20000,"months":[10,11,12,1,2,3,4]},{"id":"peru","name":"Peru","price":215000,"single":38000,"months":[5,6,7,8,9]}]</script>
+<footer>
+  <p class="brand"><svg class="mark" viewBox="0 0 23.8 20.4" aria-hidden="true"><rect x="0.0" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="6.4" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="12.8" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="19.2" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="0.0" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="6.4" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="12.8" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="19.2" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="0.0" y="15.8" width="4.6" height="4.6" rx=".8"/><rect x="6.4" y="15.8" width="4.6" height="4.6" rx=".8"/><rect x="12.8" y="15.8" width="4.6" height="4.6" rx=".8"/><rect x="19.2" y="15.8" width="4.6" height="4.6" rx=".8"/></svg>Twelve Seats</p>
+  <ul><li><a href="trips/turkiye.html">Türkiye</a></li><li><a href="trips/vietnam.html">Vietnam</a></li><li><a href="trips/morocco.html">Morocco</a></li><li><a href="trips/egypt.html">Egypt</a></li><li><a href="trips/peru.html">Peru</a></li></ul>
+  <div>
+    <p>Twelve Seats is a sample website designed and built by <a href="https://github.com/devt2401">Devavrat Tiwari</a>. The company, trips and prices are made up. The photos are real.</p>
+    <details>
+      <summary>Photo credits</summary>
+      <ul><li><a href="https://unsplash.com/photos/many-hot-air-balloons-float-over-a-desert-landscape-rpMiaxFnERE">Cappadocia · Balloons at sunrise</a> by John Cameron, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Historical_peninsula_and_modern_skyline_of_Istanbul.jpg">Istanbul · Historic peninsula</a> by Hunanuk, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a></li><li><a href="https://unsplash.com/photos/a-harbor-filled-with-lots-of-boats-next-to-a-city-K6pcgoxD0yw">Antalya · Old harbour</a> by Ant Rozetsky, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://unsplash.com/photos/a-group-of-boats-that-are-sitting-in-the-water-SDC707W7fxI">Hoi An · Old town riverside</a> by Yusuke Hatano, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://unsplash.com/photos/dragon-bridge-over-river-city-skyline-and-palm-trees-6Oy-fhKD7Y4">Da Nang · Dragon Bridge</a> by Cong Long Vu, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://unsplash.com/photos/aerial-view-of-beach-dLkyhhC-e6Y">Nha Trang · The beach</a> by Huy, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://unsplash.com/photos/photo-of-city-CJ_DC8Nd2Fk">Fes · The medina at dusk</a> by Hamza Demnati, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://unsplash.com/photos/white-buildings-overlook-a-coastal-city-with-blue-sky-QZEZcrkr0gw">Tangier · Old town walls</a> by Alexandro Fernandez, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://unsplash.com/photos/a-person-standing-in-front-of-a-large-stone-structure-tH4nS6r0C_Y">Luxor · Luxor Temple</a> by Ahmed Elnokrashy, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://unsplash.com/photos/a-birds-eye-view-of-an-island-in-the-middle-of-the-ocean-JQJ2MTtL_TU">Hurghada · Red Sea coast</a> by Bahaa Mourad, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://unsplash.com/photos/plaza-de-armas-in-cusco-with-cathedral-and-mountains-pw7eT19wz4c">Cusco · Plaza de Armas</a> by Sophia Simoes, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://unsplash.com/photos/coastal-city-with-cliffs-overlooking-ocean-waves-ieMzKs0_MbM">Lima · The coast at Miraflores</a> by Marc Wieland, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Chefchaouen-the-blue-city-of-morocco-with-palm-trees-and-the-mountain-view-in-the-backrgound.jpg">Morocco · Chefchaouen</a> by Badr Rachadi, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Pyramids_of_the_Giza_Necropolis.jpg">Egypt · Giza pyramid complex</a> by KennyOMG, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Machu_Picchu,_2023_(012).jpg">Peru · Machu Picchu</a> by Draceane, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Flickr_-_HuTect_ShOts_-_Citadel_of_Salah_El.Din_and_Masjid_Muhammad_Ali_%D9%82%D9%84%D8%B9%D8%A9_%D8%B5%D9%84%D8%A7%D8%AD_%D8%A7%D9%84%D8%AF%D9%8A%D9%86_%D8%A7%D9%84%D8%A3%D9%8A%D9%88%D8%A8%D9%8A_%D9%88%D9%85%D8%B3%D8%AC%D8%AF_%D9%85%D8%AD%D9%85%D8%AF_%D8%B9%D9%84%D9%8A_-_Cairo_-_Egypt_-_17_04_2010_(4).jpg">Cairo · Cairo Citadel</a> by Ahmed Al.Badawy from Cairo, Egypt, <a href="https://creativecommons.org/licenses/by-sa/2.0">CC BY-SA 2.0</a></li></ul>
+    </details>
+  </div>
+</footer>
+</body>
+</html>

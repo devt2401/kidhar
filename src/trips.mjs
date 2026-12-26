@@ -1,9 +1,10 @@
 // Everything the site says about each trip lives here.
 // Change a price, a day or a month, then run: node build.mjs
+// hue is the trip's place on the colour wheel, 0 to 360. Every trip has the same lightness and strength.
 // months: 1 = January. Prices are samples, in rupees, per person sharing a room.
 export const trips = [
   {
-    id: "turkiye", zone: "Europe/Istanbul", place: "Cappadocia", name: "Türkiye", photo: "cappadocia", panel: "istanbul", panelFocus: "62% 50%", tone: "dark", focus: "50% 0%", color: "#f0a35e",
+    id: "turkiye", zone: "Europe/Istanbul", place: "Cappadocia", name: "Türkiye", photo: "cappadocia", panel: "istanbul", panelFocus: "62% 50%", tone: "dark", focus: "50% 0%", hue: 42,
     line: "Istanbul, balloons over Cappadocia, then the coast.",
     price: 118000, single: 26000, months: [4, 5, 6, 9, 10],
     likes: ["Old cities","Sea","Food"], walking: "Moderate",
@@ -27,7 +28,7 @@ export const trips = [
     ],
   },
   {
-    id: "vietnam", zone: "Asia/Ho_Chi_Minh", place: "Hoi An", name: "Vietnam", photo: "hoi-an", panel: "nha-trang", panelFocus: "60% 50%", tone: "dark", focus: "70% 60%", color: "#f7c52d",
+    id: "vietnam", zone: "Asia/Ho_Chi_Minh", place: "Hoi An", name: "Vietnam", photo: "hoi-an", panel: "nha-trang", panelFocus: "60% 50%", tone: "dark", focus: "70% 60%", hue: 88,
     line: "Da Nang, lantern-lit Hoi An and a train down the coast.",
     price: 92000, single: 18000, months: [2, 3, 4, 5, 6, 7],
     likes: ["Sea","Food","Old cities"], walking: "Easy",
@@ -50,7 +51,7 @@ export const trips = [
     ],
   },
   {
-    id: "morocco", zone: "Africa/Casablanca", place: "Chefchaouen", name: "Morocco", photo: "chefchaouen", panel: "fes", panelFocus: "55% 45%", tone: "light", focus: "60% 40%", color: "#e9734a",
+    id: "morocco", zone: "Africa/Casablanca", place: "Chefchaouen", name: "Morocco", photo: "chefchaouen", panel: "fes", panelFocus: "55% 45%", tone: "light", focus: "60% 40%", hue: 255,
     line: "White Tangier, blue Chefchaouen and the old city of Fes.",
     price: 112000, single: 22000, months: [3, 4, 5, 9, 10, 11],
     likes: ["Old cities","Mountains","Food"], walking: "Moderate",
@@ -73,7 +74,7 @@ export const trips = [
     ],
   },
   {
-    id: "egypt", zone: "Africa/Cairo", place: "Giza", name: "Egypt", photo: "giza", panel: "luxor", panelFocus: "45% 50%", tone: "dark", focus: "60% 45%", color: "#38b3ad",
+    id: "egypt", zone: "Africa/Cairo", place: "Giza", name: "Egypt", photo: "giza", panel: "luxor", panelFocus: "45% 50%", tone: "dark", focus: "60% 45%", hue: 190,
     line: "Cairo, the temples of Luxor and two nights by the Red Sea.",
     price: 98000, single: 20000, months: [10, 11, 12, 1, 2, 3, 4],
     likes: ["Ruins","Sea","Desert"], walking: "Easy",
@@ -97,7 +98,7 @@ export const trips = [
     ],
   },
   {
-    id: "peru", zone: "America/Lima", place: "Machu Picchu", name: "Peru", photo: "machu-picchu", panel: "cusco", panelFocus: "15% 60%", tone: "light", focus: "40% 45%", color: "#8fb4e8",
+    id: "peru", zone: "America/Lima", place: "Machu Picchu", name: "Peru", photo: "machu-picchu", panel: "cusco", panelFocus: "15% 60%", tone: "light", focus: "40% 45%", hue: 325,
     line: "Lima, Cusco and the train to Machu Picchu.",
     price: 215000, single: 38000, months: [5, 6, 7, 8, 9],
     likes: ["Mountains","Ruins","Food"], walking: "Hard",

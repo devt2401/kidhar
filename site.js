@@ -42,7 +42,6 @@ if (hero) {
   }
 }
 
-let chosenMonth = 0; // carried into the enquiry form
 
 // 2. Dates: picking a month lights up the trips that run then.
 const year = $("[data-year]");
@@ -56,14 +55,15 @@ if (year) {
       return runs;
     }).map((row) => row.dataset.name);
     $$(".world g[data-name]").forEach((g) => g.classList.toggle("off", !open.includes(g.dataset.name)));
-    chosenMonth = month;
+    const askMonth = $("[data-ask-month]");
+    askMonth.hidden = false;
+    askMonth.href = `ask.html?month=${month}`;
+    askMonth.textContent = `Ask about ${months[month - 1]}`;
     $("[data-answer]").textContent = `In ${months[month - 1]} you can go to ${list(open)}.`;
   };
   year.addEventListener("click", (event) => {
     const button = event.target.closest("[data-month]");
-    if (!button) return;
-    showMonth(+button.dataset.month);
-    fillMonths();
+    if (button) showMonth(+button.dataset.month);
   });
 }
 
@@ -121,12 +121,30 @@ if (prices) {
   const select = $("#price-trip");
   const ownRoom = $("[data-own-room]", prices);
   let people = 2;
+  // The total counts up or down to its new value.
+  let shown = 0, goal = 0;
+  const countTo = (total) => {
+    goal = total;
+    if (!shown || matchMedia("(prefers-reduced-motion: reduce)").matches) shown = goal;
+    const label = $("[data-total]", prices);
+    const from = shown, start = performance.now();
+    const frame = (now) => {
+      if (goal !== total) return; // a newer choice has taken over
+      const done = Math.min(1, Math.max(0, (now - start) / 450));
+      shown = Math.round(from + (goal - from) * (1 - (1 - done) ** 3));
+      label.textContent = rupees(shown);
+      if (done < 1) requestAnimationFrame(frame);
+    };
+    frame(start);
+  };
   const update = () => {
     const trip = trips.find((t) => t.id === select.value);
     const { singles, total } = priceFor(trip, people, ownRoom.checked);
     count.textContent = people;
     seats.forEach((seat, i) => seat.classList.toggle("taken", i < people));
-    $("[data-total]", prices).textContent = rupees(total);
+    countTo(total);
+    // The choice travels to the enquiry page in the link, like ask.html?trip=peru&people=5
+    $("[data-take-seats]", prices).href = `ask.html?trip=${trip.id}&people=${people}${ownRoom.checked ? "&own=1" : ""}`;
     $("[data-sum]", prices).textContent = `${people} × ${rupees(trip.price)}` + (singles ? ` + ${singles} own room${singles > 1 ? "s" : ""} at ${rupees(trip.single)}` : "");
     $("[data-step='-1']", prices).disabled = people === 1;
     $("[data-step='1']", prices).disabled = people === 12;
@@ -137,85 +155,89 @@ if (prices) {
   }));
   // Clicking a seat fills the van up to that seat.
   seats.forEach((seat, i) => seat.addEventListener("click", () => { people = i + 1; update(); }));
-  $("[data-take-seats]", prices).addEventListener("click", () => {
-    form.trip.value = select.value;
-    form.people.value = people;
-    if (ownRoom.checked && !form.note.value) form.note.value = "Everyone would like their own room.";
-    fillMonths();
-  });
   select.addEventListener("change", update);
   ownRoom.addEventListener("change", update);
   update();
 }
 
-// 5. Enquiry form: check the answers, then show them back.
+// 5. Enquiry page: check the answers, then show them back.
 const form = $("[data-ask]");
-const receipt = $("[data-receipt]");
-const estimate = () => {
-  const people = +form.people.value;
-  const trip = trips.find((t) => t.id === form.trip.value);
-  const valid = Number.isInteger(people) && people >= 1 && people <= 12;
-  $("[data-estimate]").textContent = valid ? `Sample price for ${people}: ${rupees(priceFor(trip, people, false).total)}` : "";
-};
-const fillMonths = () => {
-  const trip = trips.find((t) => t.id === form.trip.value);
-  const before = form.month.value;
-  form.month.replaceChildren(...trip.months.map((m) => new Option(months[m - 1], m)));
-  const month = [chosenMonth, +before].find((m) => trip.months.includes(m));
-  if (month) form.month.value = month;
-  estimate();
-};
-form.trip.addEventListener("change", fillMonths);
-form.people.addEventListener("input", estimate);
-form.month.addEventListener("change", () => { chosenMonth = +form.month.value; });
-fillMonths();
-
-const problems = {
-  people: (v) => (Number.isInteger(+v) && +v >= 1 && +v <= 12 ? "" : "Enter a number from 1 to 12."),
-  name: (v) => (v.trim() ? "" : "Enter your name."),
-  email: (v) => (/^\S+@\S+\.\S+$/.test(v) ? "" : "Enter an email address, like name@example.com."),
-};
-const check = (field) => {
-  const message = problems[field](form.elements[field].value);
-  $(`#${field}-error`).textContent = message;
-  form.elements[field].toggleAttribute("aria-invalid", Boolean(message));
-  return !message;
-};
-Object.keys(problems).forEach((field) => form.elements[field].addEventListener("input", () => {
-  if (form.elements[field].hasAttribute("aria-invalid")) check(field);
-}));
-
-form.addEventListener("submit", (event) => {
-  event.preventDefault();
-  const wrong = Object.keys(problems).filter((field) => !check(field));
-  if (wrong.length) return form.elements[wrong[0]].focus();
-  const answers = {
-    Trip: form.trip.selectedOptions[0].text,
-    Month: form.month.selectedOptions[0].text,
-    Travellers: form.people.value,
-    Name: form.elements.name.value,
-    Email: form.email.value,
-    Phone: form.phone.value,
-    Note: form.note.value,
+if (form) {
+  const receipt = $("[data-receipt]");
+  const estimate = () => {
+    const people = +form.people.value;
+    const trip = trips.find((t) => t.id === form.trip.value);
+    const valid = Number.isInteger(people) && people >= 1 && people <= 12;
+    $("[data-estimate]").textContent = valid ? `Sample price for ${people}: ${rupees(priceFor(trip, people, false).total)}` : "";
   };
-  $("dl", receipt).replaceChildren(...Object.entries(answers).filter(([, v]) => v.trim()).map(([label, value]) => {
-    const row = document.createElement("div");
-    const dt = document.createElement("dt");
-    const dd = document.createElement("dd");
-    dt.textContent = label;
-    dd.textContent = value; // textContent, so nobody can sneak HTML into the page
-    row.append(dt, dd);
-    return row;
+  const fillMonths = () => {
+    const trip = trips.find((t) => t.id === form.trip.value);
+    const before = form.month.value;
+    form.month.replaceChildren(...trip.months.map((m) => new Option(months[m - 1], m)));
+    const month = [wantedMonth, +before].find((m) => trip.months.includes(m));
+    if (month) form.month.value = month;
+    estimate();
+  };
+  form.trip.addEventListener("change", fillMonths);
+  form.people.addEventListener("input", estimate);
+  form.month.addEventListener("change", () => { wantedMonth = +form.month.value; });
+
+  // Start with whatever was chosen on the page before.
+  const link = new URLSearchParams(location.search);
+  let wantedMonth = +link.get("month");
+  const wantedTrip = trips.find((t) => t.id === link.get("trip")) ?? trips.find((t) => t.months.includes(wantedMonth));
+  if (wantedTrip) form.trip.value = wantedTrip.id;
+  if (+link.get("people") >= 1 && +link.get("people") <= 12) form.people.value = +link.get("people");
+  if (link.has("own")) form.note.value = "Everyone would like their own room.";
+  fillMonths();
+
+  const problems = {
+    people: (v) => (Number.isInteger(+v) && +v >= 1 && +v <= 12 ? "" : "Enter a number from 1 to 12."),
+    name: (v) => (v.trim() ? "" : "Enter your name."),
+    email: (v) => (/^\S+@\S+\.\S+$/.test(v) ? "" : "Enter an email address, like name@example.com."),
+  };
+  const check = (field) => {
+    const message = problems[field](form.elements[field].value);
+    $(`#${field}-error`).textContent = message;
+    form.elements[field].toggleAttribute("aria-invalid", Boolean(message));
+    return !message;
+  };
+  Object.keys(problems).forEach((field) => form.elements[field].addEventListener("input", () => {
+    if (form.elements[field].hasAttribute("aria-invalid")) check(field);
   }));
-  form.hidden = true;
-  receipt.hidden = false;
-  receipt.focus();
-});
-$("[data-again]").addEventListener("click", () => {
-  receipt.hidden = true;
-  form.hidden = false;
-  form.trip.focus();
-});
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const wrong = Object.keys(problems).filter((field) => !check(field));
+    if (wrong.length) return form.elements[wrong[0]].focus();
+    const answers = {
+      Trip: form.trip.selectedOptions[0].text,
+      Month: form.month.selectedOptions[0].text,
+      Travellers: form.people.value,
+      Name: form.elements.name.value,
+      Email: form.email.value,
+      Phone: form.phone.value,
+      Note: form.note.value,
+    };
+    $("dl", receipt).replaceChildren(...Object.entries(answers).filter(([, v]) => v.trim()).map(([label, value]) => {
+      const row = document.createElement("div");
+      const dt = document.createElement("dt");
+      const dd = document.createElement("dd");
+      dt.textContent = label;
+      dd.textContent = value; // textContent, so nobody can sneak HTML into the page
+      row.append(dt, dd);
+      return row;
+    }));
+    form.hidden = true;
+    receipt.hidden = false;
+    receipt.focus();
+  });
+  $("[data-again]").addEventListener("click", () => {
+    receipt.hidden = true;
+    form.hidden = false;
+    form.trip.focus();
+  });
+}
 
 // 6. Trip pages: print the plan, and keep an "Ask" button in reach on phones.
 $("[data-print]")?.addEventListener("click", () => print());
@@ -226,7 +248,7 @@ if (askBar) {
     entries.forEach((e) => (e.isIntersecting ? inView.add(e.target) : inView.delete(e.target)));
     askBar.classList.toggle("away", inView.size > 0);
   });
-  [$(".hero"), $("#ask"), $(".next-trip"), $("footer")].forEach((el) => watcher.observe(el));
+  [$(".hero"), $(".next-trip"), $("footer")].forEach((el) => watcher.observe(el));
 }
 
 // 7. Which trip suits you: the best match moves to the top of the list.
