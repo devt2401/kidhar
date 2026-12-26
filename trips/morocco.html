@@ -1,12 +1,13 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Morocco in 8 days | Twelve Seats</title>
 <meta name="description" content="White Tangier, blue Chefchaouen and the old city of Fes.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#07070b">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "dark"; } catch {}</script>
 <link rel="icon" href="../icon.svg" type="image/svg+xml">
 <link rel="preload" as="image" href="../photos/chefchaouen.webp" fetchpriority="high">
 <style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
@@ -17,17 +18,18 @@
 <body style="--h:255">
 <a class="skip" href="#days">Skip to the day plan</a>
 <header class="nav" data-nav>
-  <a class="brand" href="../index.html" aria-label="Twelve Seats, home"><svg class="mark" viewBox="0 0 23.8 20.4" aria-hidden="true"><rect x="0.0" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="6.4" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="12.8" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="19.2" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="0.0" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="6.4" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="12.8" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="19.2" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="0.0" y="15.8" width="4.6" height="4.6" rx=".8"/><rect x="6.4" y="15.8" width="4.6" height="4.6" rx=".8"/><rect x="12.8" y="15.8" width="4.6" height="4.6" rx=".8"/><rect x="19.2" y="15.8" width="4.6" height="4.6" rx=".8"/></svg>Twelve Seats</a>
+  <a class="brand" href="../index.html" aria-label="Twelve Seats, home"><svg class="mark" viewBox="0 0 23.8 20.4" aria-hidden="true"><rect x="0.0" y="0.0" width="4.6" height="4.6" rx=".8" style="--n:0"/><rect x="6.4" y="0.0" width="4.6" height="4.6" rx=".8" style="--n:1"/><rect x="12.8" y="0.0" width="4.6" height="4.6" rx=".8" style="--n:2"/><rect x="19.2" y="0.0" width="4.6" height="4.6" rx=".8" style="--n:3"/><rect x="0.0" y="6.4" width="4.6" height="4.6" rx=".8" style="--n:4"/><rect x="6.4" y="6.4" width="4.6" height="4.6" rx=".8" style="--n:5"/><rect x="12.8" y="6.4" width="4.6" height="4.6" rx=".8" style="--n:6"/><rect x="19.2" y="6.4" width="4.6" height="4.6" rx=".8" style="--n:7"/><rect x="0.0" y="15.8" width="4.6" height="4.6" rx=".8" style="--n:8"/><rect x="6.4" y="15.8" width="4.6" height="4.6" rx=".8" style="--n:9"/><rect x="12.8" y="15.8" width="4.6" height="4.6" rx=".8" style="--n:10"/><rect x="19.2" y="15.8" width="4.6" height="4.6" rx=".8" style="--n:11"/></svg>Twelve Seats</a>
   <nav aria-label="Main">
     <a href="../index.html#trips">Trips</a>
     <a href="../dates.html">Dates</a>
     <a href="../prices.html">Prices</a>
     <a href="../ask.html">Ask about a trip</a>
   </nav>
+  <button class="theme" type="button" aria-label="Light mode" aria-pressed="false" data-theme-switch><i></i></button>
   <button class="menu-open" type="button" aria-haspopup="dialog" data-menu-open>Menu</button>
 </header>
 <dialog class="menu" aria-label="Menu" data-menu>
-  <div class="menu-top"><span class="brand"><svg class="mark" viewBox="0 0 23.8 20.4" aria-hidden="true"><rect x="0.0" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="6.4" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="12.8" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="19.2" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="0.0" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="6.4" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="12.8" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="19.2" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="0.0" y="15.8" width="4.6" height="4.6" rx=".8"/><rect x="6.4" y="15.8" width="4.6" height="4.6" rx=".8"/><rect x="12.8" y="15.8" width="4.6" height="4.6" rx=".8"/><rect x="19.2" y="15.8" width="4.6" height="4.6" rx=".8"/></svg>Twelve Seats</span><button type="button" data-menu-close>Close</button></div>
+  <div class="menu-top"><span class="brand"><svg class="mark" viewBox="0 0 23.8 20.4" aria-hidden="true"><rect x="0.0" y="0.0" width="4.6" height="4.6" rx=".8" style="--n:0"/><rect x="6.4" y="0.0" width="4.6" height="4.6" rx=".8" style="--n:1"/><rect x="12.8" y="0.0" width="4.6" height="4.6" rx=".8" style="--n:2"/><rect x="19.2" y="0.0" width="4.6" height="4.6" rx=".8" style="--n:3"/><rect x="0.0" y="6.4" width="4.6" height="4.6" rx=".8" style="--n:4"/><rect x="6.4" y="6.4" width="4.6" height="4.6" rx=".8" style="--n:5"/><rect x="12.8" y="6.4" width="4.6" height="4.6" rx=".8" style="--n:6"/><rect x="19.2" y="6.4" width="4.6" height="4.6" rx=".8" style="--n:7"/><rect x="0.0" y="15.8" width="4.6" height="4.6" rx=".8" style="--n:8"/><rect x="6.4" y="15.8" width="4.6" height="4.6" rx=".8" style="--n:9"/><rect x="12.8" y="15.8" width="4.6" height="4.6" rx=".8" style="--n:10"/><rect x="19.2" y="15.8" width="4.6" height="4.6" rx=".8" style="--n:11"/></svg>Twelve Seats</span><button type="button" data-menu-close>Close</button></div>
   <ul class="menu-trips"><li><a href="../trips/turkiye.html">Türkiye</a></li><li><a href="../trips/vietnam.html">Vietnam</a></li><li><a href="../trips/morocco.html">Morocco</a></li><li><a href="../trips/egypt.html">Egypt</a></li><li><a href="../trips/peru.html">Peru</a></li></ul>
   <ul>
     <li><a href="../dates.html">Dates</a></li>
@@ -140,7 +142,7 @@
 <div class="ask-bar" data-ask-bar><span>From ₹1,12,000</span><a class="button" href="../ask.html?trip=morocco">Ask about Morocco</a></div>
 <script type="application/json" id="trip-data">[{"id":"turkiye","name":"Türkiye","price":118000,"single":26000,"months":[4,5,6,9,10]},{"id":"vietnam","name":"Vietnam","price":92000,"single":18000,"months":[2,3,4,5,6,7]},{"id":"morocco","name":"Morocco","price":112000,"single":22000,"months":[3,4,5,9,10,11]},{"id":"egypt","name":"Egypt","price":98000,"single":20000,"months":[10,11,12,1,2,3,4]},{"id":"peru","name":"Peru","price":215000,"single":38000,"months":[5,6,7,8,9]}]</script>
 <footer>
-  <p class="brand"><svg class="mark" viewBox="0 0 23.8 20.4" aria-hidden="true"><rect x="0.0" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="6.4" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="12.8" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="19.2" y="0.0" width="4.6" height="4.6" rx=".8"/><rect x="0.0" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="6.4" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="12.8" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="19.2" y="6.4" width="4.6" height="4.6" rx=".8"/><rect x="0.0" y="15.8" width="4.6" height="4.6" rx=".8"/><rect x="6.4" y="15.8" width="4.6" height="4.6" rx=".8"/><rect x="12.8" y="15.8" width="4.6" height="4.6" rx=".8"/><rect x="19.2" y="15.8" width="4.6" height="4.6" rx=".8"/></svg>Twelve Seats</p>
+  <p class="brand"><svg class="mark" viewBox="0 0 23.8 20.4" aria-hidden="true"><rect x="0.0" y="0.0" width="4.6" height="4.6" rx=".8" style="--n:0"/><rect x="6.4" y="0.0" width="4.6" height="4.6" rx=".8" style="--n:1"/><rect x="12.8" y="0.0" width="4.6" height="4.6" rx=".8" style="--n:2"/><rect x="19.2" y="0.0" width="4.6" height="4.6" rx=".8" style="--n:3"/><rect x="0.0" y="6.4" width="4.6" height="4.6" rx=".8" style="--n:4"/><rect x="6.4" y="6.4" width="4.6" height="4.6" rx=".8" style="--n:5"/><rect x="12.8" y="6.4" width="4.6" height="4.6" rx=".8" style="--n:6"/><rect x="19.2" y="6.4" width="4.6" height="4.6" rx=".8" style="--n:7"/><rect x="0.0" y="15.8" width="4.6" height="4.6" rx=".8" style="--n:8"/><rect x="6.4" y="15.8" width="4.6" height="4.6" rx=".8" style="--n:9"/><rect x="12.8" y="15.8" width="4.6" height="4.6" rx=".8" style="--n:10"/><rect x="19.2" y="15.8" width="4.6" height="4.6" rx=".8" style="--n:11"/></svg>Twelve Seats</p>
   <ul><li><a href="../trips/turkiye.html">Türkiye</a></li><li><a href="../trips/vietnam.html">Vietnam</a></li><li><a href="../trips/morocco.html">Morocco</a></li><li><a href="../trips/egypt.html">Egypt</a></li><li><a href="../trips/peru.html">Peru</a></li></ul>
   <div>
     <p>Twelve Seats is a sample website designed and built by <a href="https://github.com/devt2401">Devavrat Tiwari</a>. The company, trips and prices are made up. The photos are real.</p>

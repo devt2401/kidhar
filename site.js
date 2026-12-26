@@ -6,7 +6,7 @@ const months = ["January", "February", "March", "April", "May", "June", "July", 
 const rupees = (n) => "₹" + n.toLocaleString("en-IN");
 const list = (names) => names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " and " + names.at(-1);
 
-// 1. Opening: the five buttons change the photo, the text colour and the link.
+// 1. Opening: the five buttons change the photo in the headline and the link. globe.js turns the globe.
 const hero = $("[data-hero]");
 if (hero) {
   const link = $("[data-hero-link]");
@@ -17,7 +17,6 @@ if (hero) {
       if (chosen && photo.tagName === "IMG") photo.loading = "eager";
       photo.classList.toggle("on", chosen);
     });
-    hero.dataset.tone = button.dataset.tone;
     link.href = `trips/${button.dataset.pick}.html`;
     link.textContent = `See the ${button.dataset.name} trip`;
     tick();
@@ -31,17 +30,33 @@ if (hero) {
   };
   tick();
   setInterval(tick, 15000);
+}
 
-  // The balloons drift only while you can see them, and climb as you scroll away.
-  const frame = $(".frame", hero);
-  new IntersectionObserver(([entry]) => hero.classList.toggle("awake", entry.isIntersecting)).observe(hero);
+// The balloons drift only while you can see them, and climb as you scroll.
+const scene = $("[data-scene]");
+if (scene) {
+  const frame = $(".frame", scene);
+  new IntersectionObserver(([entry]) => scene.classList.toggle("awake", entry.isIntersecting)).observe(scene);
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
     addEventListener("scroll", () => {
-      if (scrollY < innerHeight) frame.style.setProperty("--rise", scrollY * 0.28);
+      const past = innerHeight * 0.4 - scene.getBoundingClientRect().top;
+      if (past > 0 && past < innerHeight * 3) frame.style.setProperty("--rise", past * 0.22);
     }, { passive: true });
   }
 }
 
+// The trips slide sideways as you scroll. With the Tab key, scroll to the trip you land on.
+const rail = $("[data-trips]");
+if (rail) {
+  const track = $(".trips-track", rail);
+  rail.addEventListener("focusin", (event) => {
+    const card = event.target.closest(".trip");
+    if (!card || !event.target.matches(":focus-visible") || getComputedStyle(track).animationName === "none") return;
+    track.parentElement.scrollLeft = 0;
+    const part = Math.min(1, Math.max(0, (card.offsetLeft - innerWidth * 0.12) / (track.scrollWidth - innerWidth)));
+    scrollTo({ top: rail.offsetTop + part * (rail.offsetHeight - innerHeight), behavior: "instant" });
+  });
+}
 
 // 2. Dates: picking a month lights up the trips that run then.
 const year = $("[data-year]");
@@ -332,13 +347,45 @@ $("[data-copy]")?.addEventListener("click", async ({ currentTarget: button }) =>
   catch { button.textContent = "Copy it from the address bar"; }
 });
 
-// 10. Header: clear over the opening photo, white once you scroll past it.
+// 10. Header: hides on the way down, comes back on the way up.
 const nav = $("[data-nav]");
-const opening = $("[data-hero]");
-if (opening) {
-  nav.classList.add("clear");
-  new IntersectionObserver(([entry]) => nav.classList.toggle("clear", entry.isIntersecting), { rootMargin: "-72px 0px 0px" }).observe(opening);
-}
+let lastY = scrollY;
+addEventListener("scroll", () => {
+  if (Math.abs(scrollY - lastY) < 6) return;
+  nav.classList.toggle("away", scrollY > lastY && scrollY > 300);
+  lastY = scrollY;
+}, { passive: true });
+nav.addEventListener("focusin", () => nav.classList.remove("away"));
+
+// Dark or light. The choice is remembered, and the new look opens out from the button.
+const root = document.documentElement;
+const themeSwitch = $("[data-theme-switch]");
+const showTheme = () => {
+  const light = root.dataset.theme === "light";
+  themeSwitch.setAttribute("aria-pressed", light);
+  $('meta[name="theme-color"]').content = light ? "#ffffff" : "#07070b";
+};
+showTheme();
+themeSwitch.addEventListener("click", () => {
+  const change = () => {
+    root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light";
+    try { localStorage.setItem("theme", root.dataset.theme); } catch {}
+    showTheme();
+    document.dispatchEvent(new Event("themechange"));
+  };
+  if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return change();
+  root.classList.add("switching");
+  const box = themeSwitch.getBoundingClientRect();
+  const x = box.left + box.width / 2, y = box.top + box.height / 2;
+  const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  const swap = document.startViewTransition(change);
+  swap.ready.then(() => root.animate(
+    { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${reach}px at ${x}px ${y}px)`] },
+    { duration: 650, easing: "cubic-bezier(.6, 0, .2, 1)", pseudoElement: "::view-transition-new(root)" },
+  )).catch(() => {});
+  swap.finished.finally(() => root.classList.remove("switching"));
+});
+
 const menu = $("[data-menu]");
 $("[data-menu-open]").addEventListener("click", () => menu.showModal());
 $("[data-menu-close]").addEventListener("click", () => menu.close());
