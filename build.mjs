@@ -44,16 +44,20 @@ ${preload ? `<link rel="preload" as="image" href="${root}photos/${preload}.webp"
 <link rel="stylesheet" href="${root}font.css">
 <link rel="stylesheet" href="${root}style.css">
 <script src="${root}site.js" defer></script>
+<script src="${root}lens.js" defer></script>
 </head>`;
 }
 
-// The logo is the van's seating plan: twelve seats in fours, with an aisle.
+// The van's seating plan: twelve seats in fours, with an aisle.
 const seats = (size = 4.6, step = 6.4, aisle = 3) => [0, 1, 2].flatMap((row) => [0, 1, 2, 3].map((col) =>
   `<rect x="${(col * step).toFixed(1)}" y="${(row * step + (row === 2 ? aisle : 0)).toFixed(1)}" width="${size}" height="${size}" rx=".8" style="--n:${row * 4 + col}"/>`)).join("");
-const mark = `<svg class="mark" viewBox="0 0 23.8 20.4" aria-hidden="true">${seats()}</svg>`;
+// "Kidhar?" is Hindi for "where to?", so the logo ends in a question mark: a road, and the place it leads to.
+const mark = `<svg class="mark" viewBox="0 0 24 30" aria-hidden="true"><path d="M4 9.5a8 8 0 1 1 11.6 7.1c-2.6 1.3-3.6 2.4-3.6 4.6"/><circle cx="12" cy="26.6" r="2.9"/></svg>`;
+// The headline font has no Vietnamese D, so we use a plain one and add its bar in CSS.
+const letters = (word) => [...word].map((c) => c === "Đ" ? '<i class="big-d">D</i>' : c === "đ" ? '<i class="small-d">d</i>' : `<i>${c === " " ? "&nbsp;" : c}</i>`).join("");
 
 const nav = (root, here = "") => `<header class="nav" data-nav>
-  <a class="brand" href="${root}index.html" aria-label="Twelve Seats, home">${mark}Twelve Seats</a>
+  <a class="brand" href="${root}index.html" aria-label="Kidhar, home">Kidhar${mark}</a>
   <nav aria-label="Main">
     <a href="${root}index.html#trips">Trips</a>
     <a href="${root}dates.html"${here === "dates.html" ? ' aria-current="page"' : ""}>Dates</a>
@@ -64,7 +68,7 @@ const nav = (root, here = "") => `<header class="nav" data-nav>
   <button class="menu-open" type="button" aria-haspopup="dialog" data-menu-open>Menu</button>
 </header>
 <dialog class="menu" aria-label="Menu" data-menu>
-  <div class="menu-top"><span class="brand">${mark}Twelve Seats</span><button type="button" data-menu-close>Close</button></div>
+  <div class="menu-top"><span class="brand">Kidhar${mark}</span><button type="button" data-menu-close>Close</button></div>
   <ul class="menu-trips">${trips.map((t) => `<li><a href="${root}trips/${t.id}.html">${t.name}</a></li>`).join("")}</ul>
   <ul>
     <li><a href="${root}dates.html">Dates</a></li>
@@ -162,6 +166,14 @@ const ask = (chosen) => `<section class="ask" id="ask">
   <div class="ask-intro">
     <h1>Ask about a trip</h1>
     <p>Tell us where and when. Asking doesn't book anything.</p>
+    <div class="ticket" aria-hidden="true" data-ticket>
+      <div class="ticket-main">
+        <p class="ticket-brand">Kidhar${mark}</p>
+        <p class="ticket-way"><b>BOM</b><svg viewBox="0 0 90 20"><path d="M4 16Q45 -8 86 16"/></svg><b data-t="code">IST</b></p>
+        <dl><div><dt>Traveller</dt><dd data-t="name">You</dd></div><div><dt>Month</dt><dd data-t="month"></dd></div></dl>
+      </div>
+      <div class="ticket-stub"><svg viewBox="0 0 23.8 20.4">${seats()}</svg><p data-t="people"></p><p>Sample, not a real ticket</p></div>
+    </div>
   </div>
   <form novalidate data-ask>
     <div class="field wide">
@@ -210,10 +222,10 @@ const ask = (chosen) => `<section class="ask" id="ask">
 </section>`;
 
 const foot = (root) => `<footer>
-  <p class="brand">${mark}Twelve Seats</p>
+  <p class="brand">Kidhar${mark}</p>
   <ul>${trips.map((t) => `<li><a href="${root}trips/${t.id}.html">${t.name}</a></li>`).join("")}</ul>
   <div>
-    <p>Twelve Seats is a sample website designed and built by <a href="https://github.com/devt2401">Devavrat Tiwari</a>. The company, trips and prices are made up. The photos are real.</p>
+    <p>Kidhar is a sample website designed and built by <a href="https://github.com/devt2401">Devavrat Tiwari</a>. The company, trips and prices are made up. The photos are real.</p>
     <details>
       <summary>Photo credits</summary>
       <ul>${credits.map((c) => `<li><a href="${c.source}">${c.title}</a> by ${c.creator}, <a href="${c.terms}">${c.license}</a></li>`).join("")}</ul>
@@ -224,7 +236,7 @@ const foot = (root) => `<footer>
 </html>`;
 
 // ---------- Sections used on more than one page, or on their own page ----------
-const tripData = `<script type="application/json" id="trip-data">${JSON.stringify(trips.map(({ id, name, price, single, months }) => ({ id, name, price, single, months })))}</script>`;
+const tripData = `<script type="application/json" id="trip-data">${JSON.stringify(trips.map(({ id, name, price, single, months, code, hue }) => ({ id, name, price, single, months, code, hue })))}</script>`;
 
 const datesSection = `<section class="dates" id="dates">
   <div class="dates-top">
@@ -292,6 +304,7 @@ const vanSection = (h, more = "") => `<section class="prices" id="prices" data-p
   </div>
   <svg class="van" viewBox="0 0 640 300" role="img" aria-label="A van seen from above with 12 passenger seats. Use the plus and minus buttons to fill them." data-van>
     <defs><linearGradient id="paint"><stop stop-color="#ff9a5c"/><stop offset=".55" stop-color="#ffb93a"/><stop offset="1" stop-color="#ffd24a"/></linearGradient><linearGradient id="beam"><stop stop-color="#ffe9a8" stop-opacity=".55"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></linearGradient></defs>
+    <path class="road" d="M-30 -26H1700M-30 326H1700"/>
     <path class="beam" d="M604 66 1040 -40V150L610 96ZM610 204 1040 150V340L604 234Z" fill="url(#beam)"/>
     <rect class="wheel" x="96" y="14" width="74" height="22" rx="8"/><rect class="wheel" x="96" y="264" width="74" height="22" rx="8"/>
     <rect class="wheel" x="462" y="14" width="74" height="22" rx="8"/><rect class="wheel" x="462" y="264" width="74" height="22" rx="8"/>
@@ -323,7 +336,7 @@ const questionsSection = `<section class="questions">
 </section>`;
 
 // A small page: header, one or two sections, footer.
-const page = (file, title, description, body) => writeFileSync(file, tidy(`${head("", `${title} | Twelve Seats`, description, "")}
+const page = (file, title, description, body) => writeFileSync(file, tidy(`${head("", `${title} | Kidhar`, description, "")}
 <body class="inner">
 <a class="skip" href="#main">Skip to the page</a>
 ${nav("", file)}
@@ -337,20 +350,20 @@ ${foot("")}`));
 const shots = [...new Map(trips.flatMap((t) => t.stops).map((s) => [s.photo, s])).values()];
 const first = trips[0];
 
-const home = `${head("", "Twelve Seats: five small group trips a year", "Five small group trips from India, planned day by day. A sample travel website.", "")}
+const home = `${head("", "Kidhar? Five small group trips a year", "Five small group trips from India, planned day by day. A sample travel website.", "")}
 <body>
 <a class="skip" href="#trips">Skip to the trips</a>
 ${nav("")}
-<div class="open" data-hero>
+<div class="opening" data-hero>
   <canvas data-globe aria-hidden="true"></canvas>
-  <div class="open-words">
-    <h1 aria-label="Five trips a year. Twelve seats on each."><span aria-hidden="true" class="row"><span>Five trips <i class="cap cap-photo">${trips.map((t, i) => `<img src="photos/${t.photo}-900.webp" alt="" style="object-position:${t.focus}" data-for="${t.id}"${i ? ' loading="lazy"' : ' class="on"'}>`).join("")}</i></span></span> <span aria-hidden="true" class="row"><span>a year. Twelve</span></span> <span aria-hidden="true" class="row"><span>seats <i class="cap cap-seats"><svg viewBox="0 0 23.8 20.4">${seats()}</svg></i> on each.</span></span></h1>
-    <p>Small group travel from India, planned day by day.</p>
+  <h1 aria-label="Kidhar?" data-word><span class="layer" aria-hidden="true" style="background-image:var(--shade),url(photos/cappadocia-sky.webp)">${letters("Kidhar?")}</span></h1>
+  <div class="opening-words">
+    <p class="opening-line">Five trips <span class="cap" aria-hidden="true">${trips.map((t, i) => `<img src="photos/${t.panel}-900.webp" alt="" style="object-position:${t.panelFocus}" data-for="${t.id}"${i ? ' loading="lazy"' : ' class="on"'}>`).join("")}</span> a&nbsp;year. Twelve seats <span class="cap cap-seats" aria-hidden="true"><svg viewBox="0 0 23.8 20.4">${seats()}</svg></span> on each.</p>
+    <p data-clock>Kidhar is Hindi for “where to?”</p>
     <a class="button" href="trips/${first.id}.html" data-hero-link>See the ${first.name} trip</a>
   </div>
   <div class="picker" role="group" aria-label="Choose a trip to look at">
-    <p class="clock" data-clock></p>
-    ${trips.map((t, i) => `<button type="button" aria-pressed="${i === 0}" data-pick="${t.id}" style="--h:${t.hue}" data-name="${t.name}" data-zone="${t.zone}" data-place="${t.place}" data-city="${t.stops[0].name}" data-lng="${t.stops[0].lng}" data-lat="${t.stops[0].lat}">${t.name}<span>${t.days.length} days<span>, from ${rupees(t.price)}</span></span></button>`).join("\n    ")}
+    ${trips.map((t, i) => `<button type="button" aria-pressed="${i === 0}" data-pick="${t.id}" style="--h:${t.hue}" data-name="${t.name}" data-zone="${t.zone}" data-place="${t.place}" data-say="${t.ask}" data-photo="photos/${t.id === "turkiye" ? "istanbul" : t.photo}.webp" data-city="${t.stops[0].name}" data-lng="${t.stops[0].lng}" data-lat="${t.stops[0].lat}">${t.name}<span>${t.days.length} days<span>, from ${rupees(t.price)}</span></span></button>`).join("\n    ")}
   </div>
 </div>
 <main>
@@ -398,6 +411,10 @@ ${vanSection("h2", `<p><a href="prices.html">See what the price covers</a></p>`)
   </dialog>
 </section>
 
+<section class="asks" aria-hidden="true">
+  <p>${[["Kidhar?", 84], ...trips.map((t) => [t.ask, t.hue])].map(([word, hue]) => `<span style="--h:${hue}">${letters(word)}</span>`).join(" ")}</p>
+</section>
+
 <a class="closing" href="ask.html"><h2>Where would you like to go first?</h2><span class="button">Ask about a trip</span></a>
 </main>
 ${tripData}
@@ -417,7 +434,7 @@ mkdirSync("trips", { recursive: true });
 trips.forEach((t, i) => {
   const next = trips[(i + 1) % trips.length];
   const count = words[t.days.length];
-  const html = `${head("../", `${t.name} in ${t.days.length} days | Twelve Seats`, t.line, t.photo)}
+  const html = `${head("../", `${t.name} in ${t.days.length} days | Kidhar`, t.line, t.photo)}
 <body style="--h:${t.hue}">
 <a class="skip" href="#days">Skip to the day plan</a>
 ${nav("../")}

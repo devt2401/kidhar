@@ -42,7 +42,7 @@
     width = box.width; height = box.height;
     canvas.width = width * sharp; canvas.height = height * sharp;
     pen.setTransform(sharp, 0, 0, sharp, 0, 0);
-    if (innerWidth > 860) { size = Math.min(height * 0.41, width * 0.29); cx = width - size * 1.13; cy = height * 0.54; }
+    if (innerWidth > 860) { size = Math.min(height * 0.42, width * 0.29); cx = width * 0.69; cy = height * 0.66; }
     else { size = Math.min(width * 0.43, 260); cx = width / 2; cy = height - size - 120; }
   };
   // Turn the ball until the middle of the flight path faces you.
@@ -134,7 +134,7 @@
     else if (!running) { running = true; requestAnimationFrame(loop); }
   };
 
-  picks.forEach((pick, i) => pick.addEventListener("click", () => { chosen = i; face(); wake(); }));
+  document.addEventListener("trippick", (event) => { chosen = event.detail; face(); wake(); });
   canvas.addEventListener("pointermove", (event) => {
     const box = canvas.getBoundingClientRect();
     if (event.pointerType === "mouse") mouse = [event.clientX - box.left, event.clientY - box.top];

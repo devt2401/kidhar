@@ -6,30 +6,107 @@ const months = ["January", "February", "March", "April", "May", "June", "July", 
 const rupees = (n) => "₹" + n.toLocaleString("en-IN");
 const list = (names) => names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " and " + names.at(-1);
 
-// 1. Opening: the five buttons change the photo in the headline and the link. globe.js turns the globe.
+// 1. Opening: pick a trip, and the big word asks "where to?" the way they would there. globe.js turns the globe.
 const hero = $("[data-hero]");
 if (hero) {
   const link = $("[data-hero-link]");
-  $$("[data-pick]").forEach((button) => button.addEventListener("click", () => {
-    $$("[data-pick]").forEach((b) => b.setAttribute("aria-pressed", b === button));
+  const picks = $$("[data-pick]");
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const word = $("[data-word]");
+  let layer = $(".layer", word);
+  let widths = [], base = 100;
+
+  // Stretch the letters until the word is exactly as wide as the page. Then remember each letter's place.
+  const fit = () => {
+    const room = word.clientWidth;
+    layer.style.fontSize = "";
+    let low = 50, high = 150;
+    for (let i = 0; i < 9; i++) {
+      base = (low + high) / 2;
+      layer.style.fontStretch = base + "%";
+      layer.scrollWidth > room ? high = base : low = base;
+    }
+    base = low;
+    layer.style.fontStretch = base + "%";
+    if (layer.scrollWidth > room + 1) layer.style.fontSize = `${room / layer.scrollWidth}em`;
+    widths = [...layer.children].map((letter) => ({ letter, wide: letter.offsetWidth, middle: letter.offsetLeft + letter.offsetWidth / 2, now: base }));
+  };
+  const say = (text, photo) => {
+    const old = layer;
+    layer = old.cloneNode(false);
+    layer.style.backgroundImage = `var(--shade), url(${photo})`;
+    layer.append(...[...text].map((c) => {
+      const letter = document.createElement("i");
+      if (c === "Đ") letter.className = "big-d";
+      if (c === "đ") letter.className = "small-d";
+      letter.textContent = { "Đ": "D", "đ": "d", " ": "\u00a0" }[c] ?? c;
+      return letter;
+    }));
+    word.append(layer);
+    word.setAttribute("aria-label", text);
+    fit();
+    if (calm) return $$(".layer", word).forEach((l) => l !== layer && l.remove());
+    const sweep = { duration: 800, easing: "cubic-bezier(.7, 0, .2, 1)", fill: "both" };
+    layer.animate({ clipPath: ["inset(-20% 100% -20% 0)", "inset(-20% -5% -20% 0)"] }, sweep);
+    old.animate({ clipPath: ["inset(-20% -5% -20% 0)", "inset(-20% -5% -20% 100%)"] }, sweep).finished.then(() => old.remove());
+  };
+
+  // Letters near the mouse get wider, and the others make room.
+  let mouseX = null, moving = false;
+  const stretch = () => {
+    const reach = innerWidth * 0.16;
+    const want = widths.map((w) => base * (mouseX === null ? 1 : 1 + 0.75 * Math.exp(-(((w.middle - mouseX) / reach) ** 2))));
+    const fair = widths.reduce((sum, w) => sum + w.wide * base, 0) / widths.reduce((sum, w, i) => sum + w.wide * want[i], 0);
+    let still = true;
+    widths.forEach((w, i) => {
+      const step = (Math.max(50, Math.min(150, want[i] * fair)) - w.now) * 0.12;
+      if (Math.abs(step) > 0.02) still = false;
+      w.now += step;
+      w.letter.style.fontStretch = w.now + "%";
+    });
+    moving = !still;
+    if (moving) requestAnimationFrame(stretch);
+  };
+  const nudge = (x) => { mouseX = x; if (!moving && widths.length) { moving = true; requestAnimationFrame(stretch); } };
+  if (!calm) {
+    hero.addEventListener("pointermove", (event) => event.pointerType === "mouse" && nudge(event.clientY < word.getBoundingClientRect().bottom + 60 ? event.clientX - word.getBoundingClientRect().left : null));
+    hero.addEventListener("pointerleave", () => nudge(null));
+  }
+  document.fonts.load('750 40px "Anybody"').finally(fit);
+  let lastWidth = innerWidth;
+  addEventListener("resize", () => { if (innerWidth !== lastWidth) { lastWidth = innerWidth; fit(); } });
+
+  const choose = (button) => {
+    picks.forEach((b) => b.setAttribute("aria-pressed", b === button));
     $$("[data-for]", hero).forEach((photo) => {
       const chosen = photo.dataset.for === button.dataset.pick;
-      if (chosen && photo.tagName === "IMG") photo.loading = "eager";
+      if (chosen) photo.loading = "eager";
       photo.classList.toggle("on", chosen);
     });
     link.href = `trips/${button.dataset.pick}.html`;
     link.textContent = `See the ${button.dataset.name} trip`;
-    tick();
-  }));
-
-  // The real time right now in the place you're looking at.
-  const tick = () => {
-    const { zone, place } = $('[data-pick][aria-pressed="true"]').dataset;
-    const time = new Intl.DateTimeFormat("en-IN", { timeZone: zone, hour: "numeric", minute: "2-digit" }).format(new Date());
-    $("[data-clock]").textContent = `It’s ${time} in ${place}`;
+    say(button.dataset.say, button.dataset.photo);
+    // The real time right now in that place.
+    const time = new Intl.DateTimeFormat("en-IN", { timeZone: button.dataset.zone, hour: "numeric", minute: "2-digit" }).format(new Date());
+    $("[data-clock]").textContent = `That’s “where to?” in ${button.dataset.name}, where it’s ${time}.`;
+    document.dispatchEvent(new CustomEvent("trippick", { detail: picks.indexOf(button) }));
   };
-  tick();
-  setInterval(tick, 15000);
+
+  // Until you touch something, the page shows you round the five trips once.
+  let tour = 0;
+  const stop = () => clearInterval(tour);
+  picks.forEach((button) => button.addEventListener("click", () => { stop(); choose(button); }));
+  if (!calm) {
+    let next = 0;
+    const start = setTimeout(() => {
+      tour = setInterval(() => {
+        if (document.hidden || scrollY > innerHeight * 0.6) return;
+        if (next === picks.length) return stop();
+        choose(picks[next++]);
+      }, 4200);
+    }, 1200);
+    ["pointerdown", "keydown", "focusin"].forEach((name) => hero.addEventListener(name, () => { clearTimeout(start); stop(); }));
+  }
 }
 
 // The balloons drift only while you can see them, and climb as you scroll.
@@ -43,6 +120,37 @@ if (scene) {
       if (past > 0 && past < innerHeight * 3) frame.style.setProperty("--rise", past * 0.22);
     }, { passive: true });
   }
+}
+
+// Photos lean a little when you scroll fast, and a label follows the mouse over the trips.
+const wide = matchMedia("(min-width: 861px) and (hover: hover) and (prefers-reduced-motion: no-preference)");
+if ($("[data-trips]") && wide.matches) {
+  const track = $(".trips-track");
+  const label = document.createElement("div");
+  label.className = "follow";
+  label.setAttribute("aria-hidden", "true");
+  label.textContent = "See the plan";
+  document.body.append(label);
+  let before = scrollY, lean = 0, x = 0, y = 0, toX = 0, toY = 0, over = false, awake = false;
+  const loop = () => {
+    lean += (Math.max(-5, Math.min(5, (scrollY - before) * 0.05)) - lean) * 0.12;
+    before = scrollY;
+    x += (toX - x) * 0.16; y += (toY - y) * 0.16;
+    track.style.setProperty("--lean", `${-lean.toFixed(3)}deg`);
+    label.style.translate = `${x}px ${y}px`;
+    if (awake) requestAnimationFrame(loop);
+  };
+  new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting && !awake) { awake = true; before = scrollY; requestAnimationFrame(loop); }
+    if (!entry.isIntersecting) { awake = false; label.classList.remove("on"); }
+  }).observe($("[data-trips]"));
+  addEventListener("pointermove", (event) => {
+    toX = event.clientX; toY = event.clientY;
+    const now = event.pointerType === "mouse" && Boolean(event.target.closest?.(".trip a"));
+    if (now && !over) { x = toX; y = toY; }
+    over = now;
+    label.classList.toggle("on", over);
+  }, { passive: true });
 }
 
 // The trips slide sideways as you scroll. With the Tab key, scroll to the trip you land on.
@@ -179,6 +287,25 @@ if (prices) {
 const form = $("[data-ask]");
 if (form) {
   const receipt = $("[data-receipt]");
+  const ticket = $("[data-ticket]");
+  const print = () => {
+    const trip = trips.find((t) => t.id === form.trip.value);
+    const people = Math.max(0, Math.min(12, Math.floor(+form.people.value) || 0));
+    ticket.style.setProperty("--h", trip.hue);
+    const facts = { code: trip.code, name: form.elements.name.value.trim() || "You", month: form.month.selectedOptions[0]?.text ?? "", people: people === 1 ? "1 seat" : `${people} seats` };
+    Object.entries(facts).forEach(([key, value]) => { $(`[data-t="${key}"]`, ticket).textContent = value; });
+    $$("rect", ticket).forEach((seat, i) => seat.classList.toggle("on", i < people));
+  };
+  form.addEventListener("input", print);
+  form.addEventListener("change", print);
+  if (wide.matches) {
+    ticket.addEventListener("pointermove", (event) => {
+      const box = ticket.getBoundingClientRect();
+      ticket.style.setProperty("--ry", `${((event.clientX - box.left) / box.width - 0.5) * 22}deg`);
+      ticket.style.setProperty("--rx", `${(0.5 - (event.clientY - box.top) / box.height) * 18}deg`);
+    });
+    ticket.addEventListener("pointerleave", () => { ticket.style.removeProperty("--rx"); ticket.style.removeProperty("--ry"); });
+  }
   const estimate = () => {
     const people = +form.people.value;
     const trip = trips.find((t) => t.id === form.trip.value);
@@ -205,6 +332,7 @@ if (form) {
   if (+link.get("people") >= 1 && +link.get("people") <= 12) form.people.value = +link.get("people");
   if (link.has("own")) form.note.value = "Everyone would like their own room.";
   fillMonths();
+  print();
 
   const problems = {
     people: (v) => (Number.isInteger(+v) && +v >= 1 && +v <= 12 ? "" : "Enter a number from 1 to 12."),
@@ -243,11 +371,13 @@ if (form) {
       row.append(dt, dd);
       return row;
     }));
+    ticket.classList.add("torn");
     form.hidden = true;
     receipt.hidden = false;
     receipt.focus();
   });
   $("[data-again]").addEventListener("click", () => {
+    ticket.classList.remove("torn");
     receipt.hidden = true;
     form.hidden = false;
     form.trip.focus();
