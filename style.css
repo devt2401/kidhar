@@ -539,6 +539,7 @@ footer > ul { grid-column: 6 / span 2; }
 footer > ul a { display: block; padding: .3rem 0; text-decoration: none; } footer > ul a:hover { text-decoration: underline; }
 footer > div { grid-column: 8 / -1; color: oklch(.85 .025 272); }
 footer details { margin-top: 1rem; } footer summary { padding: .5rem 0; cursor: pointer; }
+footer details > p { max-width: 60ch; padding: .3rem 0; font-size: var(--small); }
 footer details li { padding: .3rem 0; font-size: var(--small); }
 
 @media (max-width: 860px) {
@@ -603,7 +604,11 @@ footer details li { padding: .3rem 0; font-size: var(--small); }
 @media print {
   :root, [data-theme] { --ink: #000; --paper: #fff; --soft: #444; --line: #0003; --sea: #dde6e8; --land: #eee; --country: #fff; --map-text: #333; }
   .offer { background: none !important; }
-  .nav, .trip-hero-photo, .offer .button, .included, .food, .ask, .next-trip, .days-photo, .day-photo, .ask-bar, .button, .skip, footer { display: none !important; }
+  .nav, .trip-hero-photo, .offer .button, .included, .food, .ask, .next-trip, .days-photo, .day-photo, .ask-bar, .button, .skip, footer > :not(div), footer details { display: none !important; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .trip-hero, .facts, .facts *, .offer *, .days-list li, .days-list li *, .pack label, .pack label * { opacity: 1 !important; }
+  .facts { background: none !important; } .facts dt, .pack label { color: #000 !important; } :root { color-scheme: light !important; }
+  footer { display: block; padding: 1rem 0 0; background: none; } footer > div { color: #000; font-size: .875rem; } /* keeps the made-up-company notice on paper */
   .trip-hero { display: block; min-height: 0; padding: 0; } .offer { display: block; padding: 0; } .offer h1 { font-size: 3rem; }
   .facts { padding: 1rem 0; } .days { display: block; padding: 0; } .days > h2 { font-size: 1.5rem; margin-bottom: 1rem; }
   .days-side { margin: 0; } .days-stick { position: static; height: auto; min-height: 0; } .route { position: static; width: 55%; outline: 0; }

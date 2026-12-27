@@ -2,6 +2,13 @@
 
 Each version below is its own commit. They were uploaded together on 27 December 2026 from saved copies. Two earlier drafts weren't saved.
 
+## 3.4 Launch fixes
+- Added link previews, a picture for them (`share.jpg`), one official address per page and fuller descriptions.
+- The enquiry form says at the top that nothing is sent or saved. With JavaScript off, it no longer puts what you typed in the page address.
+- Screen readers now hear form mistakes, and the main section covers the whole page.
+- Photo credits say how the photos were edited.
+- Printed day plans keep the made-up-company notice, and are no longer faded.
+
 ## 3.3 Photo panels
 - Rebuilt the country switcher as five photo panels. The one you pick slides open.
 - Left and right arrow keys move between countries.

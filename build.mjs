@@ -27,7 +27,13 @@ const img = (root, name, alt, sizes, extra = "") =>
 
 const altFor = (name) => trips.flatMap((t) => t.stops).find((s) => s.photo === name)?.caption ?? "";
 
-function head(root, title, description, preload) {
+// The live address. Canonical links and share previews need the full address, not a relative one.
+const site = "https://devt2401.github.io/kidhar/";
+
+// noindex stays on purpose: the company and prices are made up, so they shouldn't turn up in search results.
+// Links and share previews still work. A real client site must not have it.
+function head(root, file, title, description, preload) {
+  const address = site + (file === "index.html" ? "" : file);
   return `<!doctype html>
 <html lang="en" data-theme="dark">
 <head>
@@ -36,6 +42,17 @@ function head(root, title, description, preload) {
 <title>${title}</title>
 <meta name="description" content="${description}">
 <meta name="robots" content="noindex">
+<link rel="canonical" href="${address}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kidhar, a sample website">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${description}">
+<meta property="og:url" content="${address}">
+<meta property="og:image" content="${site}share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Kidhar home page, with photos of five countries">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#07070b">
 <script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "dark"; } catch {}</script>
 <link rel="icon" href="${root}icon.svg" type="image/svg+xml">
@@ -165,7 +182,7 @@ const included = `<section class="included" id="included">
 const ask = (chosen) => `<section class="ask" id="ask">
   <div class="ask-intro">
     <h1>Ask about a trip</h1>
-    <p>Tell us where and when. Asking doesn't book anything.</p>
+    <p>Tell us where and when. This is a sample form, so nothing you type is sent or saved.</p>
     <div class="ticket" aria-hidden="true" data-ticket>
       <div class="ticket-main">
         <p class="ticket-brand">Kidhar${mark}</p>
@@ -175,7 +192,8 @@ const ask = (chosen) => `<section class="ask" id="ask">
       <div class="ticket-stub"><svg viewBox="0 0 23.8 20.4">${seats()}</svg><p data-t="people"></p><p>Sample, not a real ticket</p></div>
     </div>
   </div>
-  <form novalidate data-ask>
+  <!-- method="dialog" outside a dialog does nothing. Without it, a visitor with no JavaScript would put their details in the page address. -->
+  <form method="dialog" novalidate data-ask>
     <div class="field wide">
       <label for="trip">Trip</label>
       <select id="trip" name="trip">${trips.map((t) => `<option value="${t.id}"${t.id === chosen ? " selected" : ""}>${t.name}, ${t.days.length} days</option>`).join("")}</select>
@@ -210,13 +228,14 @@ const ask = (chosen) => `<section class="ask" id="ask">
     <div class="send wide">
       <p class="estimate wide" aria-live="polite" data-estimate></p>
       <button class="button" type="submit">Preview my enquiry</button>
-      <p>This is a sample site, so nothing is sent or saved.</p>
+      <noscript><p>This form needs JavaScript to work.</p></noscript>
+      <p>This only shows you a preview. It isn't sent.</p>
     </div>
   </form>
   <div class="receipt" hidden tabindex="-1" data-receipt>
     <h2>Your enquiry</h2>
     <dl></dl>
-    <p>On a real site, this would now be emailed to the travel company.</p>
+    <p>Nothing was sent. On a real site, this would now go to the travel company.</p>
     <button class="button quiet" type="button" data-again>Change my answers</button>
   </div>
 </section>`;
@@ -228,6 +247,7 @@ const foot = (root) => `<footer>
     <p>Kidhar is a sample website designed and built by <a href="https://github.com/devt2401">Devavrat Tiwari</a>. The company, trips and prices are made up. The photos are real.</p>
     <details>
       <summary>Photo credits</summary>
+      <p>The photos were resized and some are cropped. In the big Cappadocia photo on the home page, the balloons were cut out so they can move. Our edited copies of CC BY-SA photos are shared under the same licence as the original.</p>
       <ul>${credits.map((c) => `<li><a href="${c.source}">${c.title}</a> by ${c.creator}, <a href="${c.terms}">${c.license}</a></li>`).join("")}</ul>
     </details>
   </div>
@@ -336,7 +356,7 @@ const questionsSection = `<section class="questions">
 </section>`;
 
 // A small page: header, one or two sections, footer.
-const page = (file, title, description, body) => writeFileSync(file, tidy(`${head("", `${title} | Kidhar`, description, "")}
+const page = (file, title, description, body) => writeFileSync(file, tidy(`${head("", file, `${title} | Kidhar`, description, "")}
 <body class="inner">
 <a class="skip" href="#main">Skip to the page</a>
 ${nav("", file)}
@@ -350,10 +370,11 @@ ${foot("")}`));
 const shots = [...new Map(trips.flatMap((t) => t.stops).map((s) => [s.photo, s])).values()];
 const first = trips[0];
 
-const home = `${head("", "Kidhar? Five small group trips a year", "Five small group trips from India, planned day by day. A sample travel website.", "")}
+const home = `${head("", "index.html", "Kidhar? Five small group trips a year", "Five small group trips from India, planned day by day. A sample travel website for a made-up company.", "")}
 <body>
 <a class="skip" href="#trips">Skip to the trips</a>
 ${nav("")}
+<main>
 <div class="opening" data-hero>
   <canvas data-globe aria-hidden="true"></canvas>
   <div class="picker" role="group" aria-label="Choose a trip to look at">
@@ -366,7 +387,6 @@ ${nav("")}
     <a class="button" href="trips/${first.id}.html" data-hero-link>See the ${first.name} trip</a>
   </div>
 </div>
-<main>
 <section class="scene" data-scene>
   <div class="scene-stick">
     <div class="sky"><div class="frame">
@@ -381,7 +401,7 @@ ${nav("")}
 <div class="trips-stick"><div class="trips-track">
   <h2>The five trips</h2>
   ${trips.map((t) => `<article class="trip trip-${t.id}" id="panel-${t.id}" style="--h:${t.hue}">
-    <a href="trips/${t.id}.html" aria-label="${t.name}, ${t.days.length} days. See the day plan">
+    <a href="trips/${t.id}.html">
       <div class="trip-photo" style="view-transition-name:${t.id}">${img("", t.panel, altFor(t.panel), "(max-width: 860px) 100vw, 60vw", `loading="lazy" style="object-position:${t.panelFocus}"`)}</div>
       <div class="trip-words">
         <h3>${t.name}</h3>
@@ -425,19 +445,20 @@ ${foot("")}`;
 writeFileSync("index.html", tidy(home));
 
 // ---------- Dates, prices and enquiry ----------
-page("dates.html", "Dates", "See which trips run each month, and which one suits you.", `${datesSection}\n${matchSection}`);
-page("prices.html", "Prices", "Pick your seats and see a sample price.", `${vanSection("h1")}\n${included}`);
-page("ask.html", "Ask about a trip", "Ask about dates, prices or anything else.", `${ask(first.id)}\n${nextSection}\n${questionsSection}`);
+page("dates.html", "Dates", "See which of the five trips run each month, and find one that suits what you like and your budget. A sample travel website.", `${datesSection}\n${matchSection}`);
+page("prices.html", "Prices", "Pick a trip and seats in the van to see a sample price, and read what it covers. A sample travel website.", `${vanSection("h1")}\n${included}`);
+page("ask.html", "Ask about a trip", "Try the enquiry form on this sample travel website. Nothing you type is sent or saved.", `${ask(first.id)}\n${nextSection}\n${questionsSection}`);
 
 // ---------- One page per trip ----------
 mkdirSync("trips", { recursive: true });
 trips.forEach((t, i) => {
   const next = trips[(i + 1) % trips.length];
   const count = words[t.days.length];
-  const html = `${head("../", `${t.name} in ${t.days.length} days | Kidhar`, t.line, t.photo)}
+  const html = `${head("../", `trips/${t.id}.html`, `${t.name} in ${t.days.length} days | Kidhar`, `${t.line} See the ${t.days.length}-day plan, route map and packing list on this sample travel website.`, t.photo)}
 <body style="--h:${t.hue}">
 <a class="skip" href="#days">Skip to the day plan</a>
 ${nav("../")}
+<main>
 <div class="hero trip-hero">
   <div class="offer">
     <h1 aria-label="${t.name}">${[...t.name].map((c, i) => `<span aria-hidden="true" style="--i:${i}">${c}</span>`).join("")}</h1>
@@ -446,7 +467,6 @@ ${nav("../")}
   </div>
   <div class="trip-hero-photo" style="view-transition-name:${t.id}">${img("../", t.photo, altFor(t.photo), "100vw", `fetchpriority="high" style="object-position:${t.focus}"`)}</div>
 </div>
-<main>
 <dl class="facts">
   <div><dt>Length</dt><dd>${t.days.length} days</dd></div>
   <div><dt>Runs</dt><dd>${monthText(t.months)}</dd></div>

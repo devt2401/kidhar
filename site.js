@@ -419,7 +419,9 @@ if (form) {
   const check = (field) => {
     const message = problems[field](form.elements[field].value);
     $(`#${field}-error`).textContent = message;
-    form.elements[field].toggleAttribute("aria-invalid", Boolean(message));
+    // It has to say "true": screen readers treat an empty aria-invalid as no error.
+    if (message) form.elements[field].setAttribute("aria-invalid", "true");
+    else form.elements[field].removeAttribute("aria-invalid");
     return !message;
   };
   Object.keys(problems).forEach((field) => form.elements[field].addEventListener("input", () => {
