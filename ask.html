@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="font.css">
 <link rel="stylesheet" href="style.css">
 <script src="site.js" defer></script>
-<script src="lens.js" defer></script>
+
 </head>
 <body class="inner">
 <a class="skip" href="#main">Skip to the page</a>
@@ -64,6 +64,10 @@
   </div>
   <!-- method="dialog" outside a dialog does nothing. Without it, a visitor with no JavaScript would put their details in the page address. -->
   <form method="dialog" novalidate data-ask>
+    <div class="postcard wide" data-postcard>
+  <img loading="lazy" src="photos/istanbul-900.webp" alt="" style="object-position:62% 50%" data-view="turkiye"><img loading="lazy" src="photos/nha-trang-900.webp" alt="" style="object-position:60% 50%" data-view="vietnam"><img loading="lazy" src="photos/fes-900.webp" alt="" style="object-position:55% 45%" data-view="morocco"><img loading="lazy" src="photos/luxor-900.webp" alt="" style="object-position:45% 50%" data-view="egypt"><img loading="lazy" src="photos/cusco-900.webp" alt="" style="object-position:15% 60%" data-view="peru">
+  <span></span>
+</div>
     <div class="field wide">
       <label for="trip">Trip</label>
       <select id="trip" name="trip"><option value="turkiye" selected>Türkiye, 9 days</option><option value="vietnam">Vietnam, 8 days</option><option value="morocco">Morocco, 8 days</option><option value="egypt">Egypt, 9 days</option><option value="peru">Peru, 10 days</option></select>
@@ -95,6 +99,7 @@
       <label for="note">Anything we should know? (optional)</label>
       <textarea id="note" name="note" rows="3"></textarea>
     </div>
+    <label class="check wide"><input type="checkbox" name="own"> Everyone gets their own room</label>
     <div class="send wide">
       <p class="estimate wide" aria-live="polite" data-estimate></p>
       <button class="button" type="submit">Preview my enquiry</button>
@@ -128,7 +133,7 @@
   </div>
 </section>
 </main>
-<script type="application/json" id="trip-data">[{"id":"turkiye","name":"Türkiye","price":118000,"single":26000,"months":[4,5,6,9,10],"code":"IST","hue":42},{"id":"vietnam","name":"Vietnam","price":92000,"single":18000,"months":[2,3,4,5,6,7],"code":"DAD","hue":88},{"id":"morocco","name":"Morocco","price":112000,"single":22000,"months":[3,4,5,9,10,11],"code":"TNG","hue":255},{"id":"egypt","name":"Egypt","price":98000,"single":20000,"months":[10,11,12,1,2,3,4],"code":"CAI","hue":190},{"id":"peru","name":"Peru","price":215000,"single":38000,"months":[5,6,7,8,9],"code":"LIM","hue":325}]</script>
+<script type="application/json" id="trip-data">[{"id":"turkiye","name":"Türkiye","price":118000,"single":26000,"months":[4,5,6,9,10],"code":"IST","hue":42,"route":"Istanbul → Cappadocia → Antalya"},{"id":"vietnam","name":"Vietnam","price":92000,"single":18000,"months":[2,3,4,5,6,7],"code":"DAD","hue":88,"route":"Da Nang → Hoi An → Nha Trang"},{"id":"morocco","name":"Morocco","price":112000,"single":22000,"months":[3,4,5,9,10,11],"code":"TNG","hue":255,"route":"Tangier → Chefchaouen → Fes"},{"id":"egypt","name":"Egypt","price":98000,"single":20000,"months":[10,11,12,1,2,3,4],"code":"CAI","hue":190,"route":"Cairo → Luxor → Hurghada"},{"id":"peru","name":"Peru","price":215000,"single":38000,"months":[5,6,7,8,9],"code":"LIM","hue":325,"route":"Lima → Cusco → Machu Picchu"}]</script>
 <footer>
   <p class="brand">Kidhar<svg class="mark" viewBox="0 0 24 30" aria-hidden="true"><path d="M4 9.5a8 8 0 1 1 11.6 7.1c-2.6 1.3-3.6 2.4-3.6 4.6"/><circle cx="12" cy="26.6" r="2.9"/></svg></p>
   <ul><li><a href="trips/turkiye.html">Türkiye</a></li><li><a href="trips/vietnam.html">Vietnam</a></li><li><a href="trips/morocco.html">Morocco</a></li><li><a href="trips/egypt.html">Egypt</a></li><li><a href="trips/peru.html">Peru</a></li></ul>

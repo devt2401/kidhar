@@ -77,7 +77,7 @@ if (hero) {
     freeze();
     if (calm) return $$(".layer", word).forEach((l) => l !== layer && l.remove());
     // The new word wipes in from the side you moved to, and the old one leaves on the other side.
-    const sweep = { duration: 850, easing: "cubic-bezier(.7, 0, .2, 1)", fill: "both" };
+    const sweep = { duration: 580, easing: "cubic-bezier(.55, 0, .2, 1)", fill: "both" };
     const open = "inset(-20% -5% -20% -5%)", left = "inset(-20% 105% -20% -5%)", right = "inset(-20% -5% -20% 105%)";
     layer.animate({ clipPath: [back ? left : right, open], translate: [back ? "-6% 0" : "6% 0", "0 0"] }, sweep).finished.then((a) => a.cancel());
     old.animate({ clipPath: [open, back ? right : left], translate: ["0 0", back ? "6% 0" : "-6% 0"] }, sweep).finished.then(() => old.remove());
@@ -147,19 +147,38 @@ if (hero) {
     link.href = `trips/${button.dataset.pick}.html`;
     settle(link, `See the ${button.dataset.name} trip`);
     const to = picks.indexOf(button);
+    const calculator = $("#price-trip");
+    if (calculator && !calculator.dataset.edited) {
+      calculator.value = button.dataset.pick;
+      calculator.dispatchEvent(new Event("change"));
+    }
     say(button.dataset.say, button.dataset.photo, to < here);
     here = to;
     // The real time right now in that place.
     const time = new Intl.DateTimeFormat("en-IN", { timeZone: button.dataset.zone, hour: "numeric", minute: "2-digit" }).format(new Date());
-    settle($("[data-clock]"), `That’s “where to?” in ${button.dataset.name}, where it’s ${time}.`);
+    settle($("[data-clock]"), `“Where to?” in ${button.dataset.name} · ${time} local time`);
     document.dispatchEvent(new CustomEvent("trippick", { detail: picks.indexOf(button) }));
   };
 
   // Until you touch something, the page shows you round the five trips once.
   let tour = 0, start = 0;
-  const stop = () => { clearInterval(tour); picker.classList.remove("touring"); };
+  const stop = () => { clearTimeout(start); clearInterval(tour); picker.classList.remove("touring"); };
   picks.forEach((button) => button.addEventListener("click", () => { stop(); choose(button); }));
   picker.addEventListener("pointerenter", () => { clearTimeout(start); stop(); }); // your mouse takes over from the tour
+  const shift = step => {
+    stop();
+    choose(picks[(here + step + picks.length) % picks.length]);
+  };
+  $$("[data-shift]").forEach(b => b.addEventListener("click", () => shift(+b.dataset.shift)));
+  let origin;
+  picker.addEventListener("touchstart", e => { origin = e.touches[0]; }, { passive: true });
+  picker.addEventListener("touchend", e => {
+    if (!origin || e.touches.length) return;
+    const dx = e.changedTouches[0].clientX - origin.clientX;
+    const dy = e.changedTouches[0].clientY - origin.clientY;
+    origin = null;
+    if (Math.abs(dx) > Math.max(45, Math.abs(dy) * 1.5)) shift(dx < 0 ? 1 : -1);
+  }, { passive: true });
   // Left and right arrow keys move between the countries.
   picker.addEventListener("keydown", (event) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
@@ -171,16 +190,16 @@ if (hero) {
     button.click();
   });
   if (!calm) {
-    let next = 0;
+    let next = 1;
     start = setTimeout(() => {
       const show = () => {
         if (document.hidden || scrollY > 60) return; // wait while you read further down
         if (next === picks.length) return stop();
         choose(picks[next++]);
       };
+      choose(picks[0]);
       picker.classList.add("touring");
       tour = setInterval(show, 4200);
-      show();
     }, 2600);
     ["pointerdown", "keydown", "focusin"].forEach((name) => hero.addEventListener(name, () => { clearTimeout(start); stop(); }));
   }
@@ -189,56 +208,60 @@ if (hero) {
 // The balloons drift only while you can see them, and climb as you scroll.
 const scene = $("[data-scene]");
 if (scene) {
-  const frame = $(".frame", scene);
   new IntersectionObserver(([entry]) => scene.classList.toggle("awake", entry.isIntersecting)).observe(scene);
-  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    addEventListener("scroll", () => {
-      const past = innerHeight * 0.4 - scene.getBoundingClientRect().top;
-      if (past > 0 && past < innerHeight * 3) frame.style.setProperty("--rise", past * 0.22);
-    }, { passive: true });
-  }
 }
 
-// Photos lean a little when you scroll fast, and a label follows the mouse over the trips.
+// Only animate the pointer label while it is catching up with the mouse.
 const wide = matchMedia("(min-width: 861px) and (hover: hover) and (prefers-reduced-motion: no-preference)");
 if ($("[data-trips]") && wide.matches) {
-  const track = $(".trips-track");
   const label = document.createElement("div");
   label.className = "follow";
   label.setAttribute("aria-hidden", "true");
   label.textContent = "See the plan";
   document.body.append(label);
-  let before = scrollY, lean = 0, x = 0, y = 0, toX = 0, toY = 0, over = false, awake = false;
+  let x = 0, y = 0, toX = 0, toY = 0, pending = false;
   const loop = () => {
-    lean += (Math.max(-5, Math.min(5, (scrollY - before) * 0.05)) - lean) * 0.12;
-    before = scrollY;
-    x += (toX - x) * 0.16; y += (toY - y) * 0.16;
-    track.style.setProperty("--lean", `${-lean.toFixed(3)}deg`);
+    x += (toX - x) * .23;
+    y += (toY - y) * .23;
     label.style.translate = `${x}px ${y}px`;
-    if (awake) requestAnimationFrame(loop);
+    pending = Math.hypot(toX - x, toY - y) > .4;
+    if (pending) requestAnimationFrame(loop);
   };
-  new IntersectionObserver(([entry]) => {
-    if (entry.isIntersecting && !awake) { awake = true; before = scrollY; requestAnimationFrame(loop); }
-    if (!entry.isIntersecting) { awake = false; label.classList.remove("on"); }
-  }).observe($("[data-trips]"));
-  addEventListener("pointermove", (event) => {
-    toX = event.clientX; toY = event.clientY;
-    const now = event.pointerType === "mouse" && Boolean(event.target.closest?.(".trip a"));
-    if (now && !over) { x = toX; y = toY; }
-    over = now;
+  addEventListener("pointermove", event => {
+    const over = event.pointerType === "mouse" && !!event.target.closest?.(".trip a");
+    if (over) {
+      toX = event.clientX; toY = event.clientY;
+      if (!label.classList.contains("on")) { x = toX; y = toY; }
+      if (!pending) { pending = true; requestAnimationFrame(loop); }
+    }
     label.classList.toggle("on", over);
   }, { passive: true });
+  addEventListener("scroll", () => label.classList.remove("on"), { passive: true });
 }
 
 // The trips slide sideways as you scroll. With the Tab key, scroll to the trip you land on.
 const rail = $("[data-trips]");
 if (rail) {
+  $$(".trip .outline polyline", rail).forEach(line => line.style.setProperty("--length", line.getTotalLength() + 1));
   const track = $(".trips-track", rail);
+  // Warm the next photos one at a time while the balloon scene is in view.
+  const warm = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return;
+    warm.disconnect();
+    if (navigator.connection?.saveData) return;
+    (async () => {
+      for (const image of $$(".trip-photo img", rail)) {
+        image.loading = "eager";
+        try { await image.decode(); } catch { /* A missing photo should not stop the rest. */ }
+      }
+    })();
+  }, { rootMargin: "100% 0px" });
+  warm.observe(rail);
   rail.addEventListener("focusin", (event) => {
     const card = event.target.closest(".trip");
     if (!card || !event.target.matches(":focus-visible") || getComputedStyle(track).animationName === "none") return;
     track.parentElement.scrollLeft = 0;
-    const part = Math.min(1, Math.max(0, (card.offsetLeft - innerWidth * 0.12) / (track.scrollWidth - innerWidth)));
+    const part = Math.min(1, (card.offsetLeft - innerWidth * .12) / (track.scrollWidth - innerWidth));
     scrollTo({ top: rail.offsetTop + part * (rail.offsetHeight - innerHeight), behavior: "instant" });
   });
 }
@@ -255,6 +278,9 @@ if (year) {
       return runs;
     }).map((row) => row.dataset.name);
     $$(".world g[data-name]").forEach((g) => g.classList.toggle("off", !open.includes(g.dataset.name)));
+    const available = $("[data-available]");
+    available.hidden = false;
+    $$("[data-option]", available).forEach(a => a.hidden = !open.includes(a.dataset.option));
     const askMonth = $("[data-ask-month]");
     askMonth.hidden = false;
     askMonth.href = `ask.html?month=${month}`;
@@ -267,45 +293,72 @@ if (year) {
   });
 }
 
+// Only animate the map lines when their map enters the viewport.
+const mapsInView = new IntersectionObserver(entries => {
+  for (const entry of entries) entry.target.classList.toggle("in-view", entry.isIntersecting);
+});
+$$(".world, .route").forEach(map => mapsInView.observe(map));
+
 // 3. Day plan: the day nearest the middle of the screen moves the marker and swaps the photo.
 $$("[data-days]").forEach((section) => {
   const items = $$("li[data-stop]", section);
   const marker = $(".marker", section);
   const caption = $("figcaption", section);
-  const show = (item) => {
+  const links = $$(".day-track a", section);
+  const track = $(".day-track", section);
+  let active = -1;
+  const show = (index) => {
+    if (active === index) return;
+    if (active >= 0) links[active].removeAttribute("aria-current");
+    active = index;
+    links[index].setAttribute("aria-current", "step");
+    track.style.setProperty("--day", index);
+    const item = items[index];
     items.forEach((other) => other.classList.toggle("now", other === item));
     const stop = $(`g[data-stop="${item.dataset.stop}"]`, section);
     $$("g[data-stop]", section).forEach((g) => g.classList.toggle("now", g === stop));
     $$("[data-days] .days-photo img").filter((p) => section.contains(p)).forEach((p) => p.classList.toggle("on", p.dataset.photo === item.dataset.photo));
     caption.textContent = item.dataset.caption;
   };
-  const watcher = new IntersectionObserver((entries) => {
-    entries.filter((entry) => entry.isIntersecting).forEach((entry) => show(entry.target));
-  }, { rootMargin: "-50% 0px -49% 0px" });
-  items.forEach((item) => watcher.observe(item));
-  show(items[0]);
-
   // Between two days the marker travels along the line, in step with your scrolling.
   const spot = (item) => {
     const { x, y } = $(`g[data-stop="${item.dataset.stop}"]`, section).dataset;
     return [+x, +y];
   };
-  const travel = () => {
-    const middle = innerHeight / 2;
-    const tops = items.map((item) => item.getBoundingClientRect().top);
-    const i = Math.max(0, tops.findLastIndex((top) => top <= middle));
-    const [x1, y1] = spot(items[i]);
-    const [x2, y2] = spot(items[i + 1] ?? items[i]);
-    const gone = i + 1 < items.length ? Math.min(1, Math.max(0, (middle - tops[i]) / (tops[i + 1] - tops[i]))) : 0;
-    marker.style.transform = `translate(${x1 + (x2 - x1) * gone}px, ${y1 + (y2 - y1) * gone}px)`;
+  const points = items.map(spot);
+  let tops = [], lastPosition = "";
+  const measure = () => {
+    tops = items.map(item => item.getBoundingClientRect().top + scrollY);
+    travel();
   };
-  let waiting = false;
+  const travel = () => {
+    const middle = scrollY + innerHeight * (innerWidth <= 860 ? .58 : .5);
+    const i = Math.max(0, tops.findLastIndex((top) => top <= middle));
+    show(i);
+    const [x1, y1] = points[i];
+    const [x2, y2] = points[i + 1] ?? points[i];
+    const gone = i + 1 < items.length ? Math.min(1, Math.max(0, (middle - tops[i]) / (tops[i + 1] - tops[i]))) : 0;
+    // Stay at the stop while reading, then ease into the next one.
+    const t = Math.max(0, (gone - .5) * 2);
+    const mix = t * t * (3 - 2 * t);
+    const position = `translate(${x1 + (x2 - x1) * mix}px, ${y1 + (y2 - y1) * mix}px)`;
+    if (position !== lastPosition) marker.style.transform = lastPosition = position;
+  };
+  let waiting = false, visible = false;
+  new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting;
+    if (visible) measure();
+  }).observe(section);
   addEventListener("scroll", () => {
-    if (waiting) return;
+    if (!visible || waiting) return;
     waiting = true;
     requestAnimationFrame(() => { waiting = false; travel(); });
   }, { passive: true });
-  travel();
+  const sizes = new ResizeObserver(measure);
+  [document.body, section, ...items].forEach(item => sizes.observe(item));
+  addEventListener("resize", measure);
+  addEventListener("load", measure);
+  measure();
 });
 
 // 4. Prices: the van fills up and the total follows.
@@ -314,11 +367,25 @@ const priceFor = (trip, people, ownRooms) => {
   const singles = ownRooms ? people : people % 2;
   return { singles, total: people * trip.price + singles * trip.single };
 };
+const roomSummary = (people, singles) => {
+  const pairs = (people - singles) / 2;
+  return [pairs && pairs + " shared", singles && singles + " single"].filter(Boolean).join(" + ")
+    + (pairs + singles === 1 ? " room" : " rooms");
+};
+const showPostcard = (container, trip) => {
+  const card = $("[data-postcard]", container);
+  if (card.dataset.id === trip.id) return;
+  card.dataset.id = trip.id;
+  $$("img", card).forEach(img => img.classList.toggle("on", img.dataset.view === trip.id));
+  $("span", card).textContent = trip.route;
+};
 const prices = $("[data-prices]");
 if (prices) {
   const seats = $$(".seat", prices);
   const count = $("[data-count]", prices);
   const select = $("#price-trip");
+  const requested = new URLSearchParams(location.search).get("trip");
+  if (trips.some(t => t.id === requested)) select.value = requested;
   const ownRoom = $("[data-own-room]", prices);
   let people = 2;
   // The total counts up or down to its new value.
@@ -327,6 +394,7 @@ if (prices) {
     goal = total;
     if (!shown || matchMedia("(prefers-reduced-motion: reduce)").matches) shown = goal;
     const label = $("[data-total]", prices);
+    if (shown === total) { label.textContent = rupees(total); return; }
     const from = shown, start = performance.now();
     const frame = (now) => {
       if (goal !== total) return; // a newer choice has taken over
@@ -340,9 +408,11 @@ if (prices) {
   const update = () => {
     const trip = trips.find((t) => t.id === select.value);
     const { singles, total } = priceFor(trip, people, ownRoom.checked);
+    showPostcard(prices, trip);
     count.textContent = people;
     seats.forEach((seat, i) => seat.classList.toggle("taken", i < people));
     countTo(total);
+    $("[data-sum]", prices).setAttribute("aria-label", "Total " + rupees(total));
     // The choice travels to the enquiry page in the link, like ask.html?trip=peru&people=5
     $("[data-take-seats]", prices).href = `ask.html?trip=${trip.id}&people=${people}${ownRoom.checked ? "&own=1" : ""}`;
     $("[data-sum]", prices).textContent = `${people} × ${rupees(trip.price)}` + (singles ? ` + ${singles} own room${singles > 1 ? "s" : ""} at ${rupees(trip.single)}` : "");
@@ -355,7 +425,10 @@ if (prices) {
   }));
   // Clicking a seat fills the van up to that seat.
   seats.forEach((seat, i) => seat.addEventListener("click", () => { people = i + 1; update(); }));
-  select.addEventListener("change", update);
+  select.addEventListener("change", event => {
+    if (event.isTrusted) select.dataset.edited = "true";
+    update();
+  });
   ownRoom.addEventListener("change", update);
   update();
 }
@@ -387,10 +460,14 @@ if (form) {
     const people = +form.people.value;
     const trip = trips.find((t) => t.id === form.trip.value);
     const valid = Number.isInteger(people) && people >= 1 && people <= 12;
-    $("[data-estimate]").textContent = valid ? `Sample price for ${people}: ${rupees(priceFor(trip, people, false).total)}` : "";
+    const label = $("[data-estimate]");
+    if (!valid) { label.textContent = ""; return; }
+    const { singles, total } = priceFor(trip, people, form.own.checked);
+    label.textContent = `Sample price for ${people}: ${rupees(total)} · ${roomSummary(people, singles)}`;
   };
   const fillMonths = () => {
     const trip = trips.find((t) => t.id === form.trip.value);
+    showPostcard(form, trip);
     const before = form.month.value;
     form.month.replaceChildren(...trip.months.map((m) => new Option(months[m - 1], m)));
     const month = [wantedMonth, +before].find((m) => trip.months.includes(m));
@@ -399,6 +476,7 @@ if (form) {
   };
   form.trip.addEventListener("change", fillMonths);
   form.people.addEventListener("input", estimate);
+  form.own.addEventListener("change", estimate);
   form.month.addEventListener("change", () => { wantedMonth = +form.month.value; });
 
   // Start with whatever was chosen on the page before.
@@ -407,7 +485,7 @@ if (form) {
   const wantedTrip = trips.find((t) => t.id === link.get("trip")) ?? trips.find((t) => t.months.includes(wantedMonth));
   if (wantedTrip) form.trip.value = wantedTrip.id;
   if (+link.get("people") >= 1 && +link.get("people") <= 12) form.people.value = +link.get("people");
-  if (link.has("own")) form.note.value = "Everyone would like their own room.";
+  form.own.checked = link.get("own") === "1";
   fillMonths();
   print();
 
@@ -432,10 +510,14 @@ if (form) {
     event.preventDefault();
     const wrong = Object.keys(problems).filter((field) => !check(field));
     if (wrong.length) return form.elements[wrong[0]].focus();
+    const trip = trips.find((t) => t.id === form.trip.value);
+    const { singles, total } = priceFor(trip, +form.people.value, form.own.checked);
     const answers = {
       Trip: form.trip.selectedOptions[0].text,
       Month: form.month.selectedOptions[0].text,
       Travellers: form.people.value,
+      Rooms: roomSummary(+form.people.value, singles),
+      "Sample total": rupees(total),
       Name: form.elements.name.value,
       Email: form.email.value,
       Phone: form.phone.value,
@@ -619,16 +701,18 @@ if (strip && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
 
   let angle = 0, target = 0, front = -1, running = false, dragged = 0, from = null;
   const draw = () => {
-    drum.style.setProperty("--angle", angle + "deg");
+    drum.style.transform = `translateZ(calc(var(--radius) * -1)) rotateX(-7deg) rotateY(${angle}deg)`;
     cards.forEach((card, i) => {
       const near = (Math.cos((i * step + angle) * Math.PI / 180) + 1) / 2; // 1 at the front, 0 at the back
-      card.style.opacity = 0.25 + 0.75 * near;
+      const opacity = (0.25 + 0.75 * near).toFixed(2);
+      if (card.style.opacity !== opacity) card.style.opacity = opacity;
       card.style.pointerEvents = near > 0.6 ? "" : "none";
     });
     const now = ((Math.round(-angle / step) % cards.length) + cards.length) % cards.length;
     if (now !== front) { front = now; $("p", controls).textContent = $("figcaption", cards[now]).textContent; }
   };
   const run = () => {
+    if (!seen && from === null) { running = false; return; }
     angle += (target - angle) * 0.12;
     if (Math.abs(target - angle) < 0.02) { angle = target; running = false; }
     draw();
@@ -639,9 +723,9 @@ if (strip && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
 
   let last = scrollY;
   let seen = false;
-  new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; last = scrollY; }).observe(strip);
+  new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; last = scrollY; if (seen && angle !== target) go(target); }).observe(strip);
   addEventListener("scroll", () => {
-    if (seen && from === null) go(target - (scrollY - last) * 0.06);
+    if (seen && from === null) go(target - Math.max(-100, Math.min(100, scrollY - last)) * 0.06);
     last = scrollY;
   }, { passive: true });
   strip.addEventListener("pointerdown", (event) => { from = event.clientX; dragged = 0; });

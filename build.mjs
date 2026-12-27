@@ -61,7 +61,7 @@ ${preload ? `<link rel="preload" as="image" href="${root}photos/${preload}.webp"
 <link rel="stylesheet" href="${root}font.css">
 <link rel="stylesheet" href="${root}style.css">
 ${title.startsWith("Kidhar?") ? '<script src="glass.js" defer></script>\n' : ""}<script src="${root}site.js" defer></script>
-<script src="${root}lens.js" defer></script>
+${root === "../" ? '<script src="../lens.js" defer></script>' : ""}
 </head>`;
 }
 
@@ -138,11 +138,14 @@ function days(root, trip, title, more = "") {
         <figcaption>${trip.stops[0].caption}</figcaption>
       </figure>
       ${route(trip)}
+      <nav class="day-track" style="--step:${100 / trip.days.length}%" aria-label="Jump to a day">
+        ${trip.days.map(([stop, name], i) => `<a href="#day-${i + 1}" aria-label="Day ${i + 1}, ${trip.stops[stop].name}: ${name}">${String(i + 1).padStart(2, "0")}</a>`).join("")}
+      </nav>
     </div>
   </div>
   <div class="days-list">
     <ol>
-      ${trip.days.map(([stop, name, text], i) => `<li data-stop="${stop}" data-photo="${trip.stops[stop].photo}" data-caption="${trip.stops[stop].caption}">
+      ${trip.days.map(([stop, name, text], i) => `<li id="day-${i + 1}" tabindex="-1" data-stop="${stop}" data-photo="${trip.stops[stop].photo}" data-caption="${trip.stops[stop].caption}">
         ${i === 0 || trip.days[i - 1][0] !== stop ? img(root, trip.stops[stop].photo, trip.stops[stop].caption, "(max-width: 860px) 100vw, 1px", 'class="day-photo" loading="lazy"') : ""}
         <p class="day-n">Day ${i + 1}, ${trip.stops[stop].name}</p>
         <h3>${name}</h3>
@@ -179,6 +182,10 @@ const included = `<section class="included" id="included">
   </div>
 </section>`;
 
+const postcard = `<div class="postcard wide" data-postcard>
+  ${trips.map(t => `<img loading="lazy" src="photos/${t.panel}-900.webp" alt="" style="object-position:${t.panelFocus}" data-view="${t.id}">`).join("")}
+  <span></span>
+</div>`;
 const ask = (chosen) => `<section class="ask" id="ask">
   <div class="ask-intro">
     <h1>Ask about a trip</h1>
@@ -194,6 +201,7 @@ const ask = (chosen) => `<section class="ask" id="ask">
   </div>
   <!-- method="dialog" outside a dialog does nothing. Without it, a visitor with no JavaScript would put their details in the page address. -->
   <form method="dialog" novalidate data-ask>
+    ${postcard}
     <div class="field wide">
       <label for="trip">Trip</label>
       <select id="trip" name="trip">${trips.map((t) => `<option value="${t.id}"${t.id === chosen ? " selected" : ""}>${t.name}, ${t.days.length} days</option>`).join("")}</select>
@@ -225,6 +233,7 @@ const ask = (chosen) => `<section class="ask" id="ask">
       <label for="note">Anything we should know? (optional)</label>
       <textarea id="note" name="note" rows="3"></textarea>
     </div>
+    <label class="check wide"><input type="checkbox" name="own"> Everyone gets their own room</label>
     <div class="send wide">
       <p class="estimate wide" aria-live="polite" data-estimate></p>
       <button class="button" type="submit">Preview my enquiry</button>
@@ -256,7 +265,7 @@ const foot = (root) => `<footer>
 </html>`;
 
 // ---------- Sections used on more than one page, or on their own page ----------
-const tripData = `<script type="application/json" id="trip-data">${JSON.stringify(trips.map(({ id, name, price, single, months, code, hue }) => ({ id, name, price, single, months, code, hue })))}</script>`;
+const tripData = `<script type="application/json" id="trip-data">${JSON.stringify(trips.map(({ id, name, price, single, months, code, hue, stops }) => ({ id, name, price, single, months, code, hue, route: stops.map(s => s.name).join(" → ") })))}</script>`;
 
 const datesSection = `<section class="dates" id="dates">
   <div class="dates-top">
@@ -274,6 +283,9 @@ const datesSection = `<section class="dates" id="dates">
       <p class="hidden">${monthText(t.months)}</p>
       <div class="year-cells" aria-hidden="true">${monthNames.map((_, i) => `<i class="${t.months.includes(i + 1) ? "open" : ""}${t.months.includes(i + 1) && !t.months.includes(i || 12) ? " start" : ""}${t.months.includes(i + 1) && !t.months.includes(((i + 1) % 12) + 1) ? " end" : ""}"></i>`).join("")}</div>
     </div>`).join("\n    ")}
+  </div>
+  <div class="available" hidden data-available>
+    ${trips.map(t => `<a href="trips/${t.id}.html" data-option="${t.name}"><img loading="lazy" src="photos/${t.panel}-900.webp" alt=""><span>${t.name}<small>${t.days.length} days · from ${rupees(t.price)}</small></span></a>`).join("")}
   </div>
 </section>`;
 
@@ -307,6 +319,7 @@ const vanSection = (h, more = "") => `<section class="prices" id="prices" data-p
     <p>That's the whole group. Pick a seat to see a sample price.</p>
     <div class="field"><label for="price-trip">Trip</label>
       <select id="price-trip">${trips.map((t) => `<option value="${t.id}">${t.name}</option>`).join("")}</select></div>
+    ${postcard}
     <div class="stepper" role="group" aria-label="Travellers">
       <span>Travellers</span>
       <button type="button" data-step="-1" aria-label="One traveller fewer">−</button>
@@ -368,6 +381,17 @@ ${foot("")}`));
 
 // ---------- Home ----------
 const shots = [...new Map(trips.flatMap((t) => t.stops).map((s) => [s.photo, s])).values()];
+// Use the same route on the trip cover and the itinerary.
+function routeStrip(trip, linked = false) {
+  const stops = trip.stops.map((stop, index) => {
+    const day = trip.days.findIndex(([city]) => city === index) + 1;
+    const label = `<small>Day ${day}</small>${stop.name}`;
+    return linked ? `<a href="#day-${day}">${label}</a>` : `<span>${label}</span>`;
+  });
+  return linked
+    ? `<nav class="journey" aria-label="Jump to a day in the itinerary">${stops.join("")}</nav>`
+    : `<div class="journey">${stops.join("")}</div>`;
+}
 const first = trips[0];
 
 const home = `${head("", "index.html", "Kidhar? Five small group trips a year", "Five small group trips from India, planned day by day. A sample travel website for a made-up company.", "")}
@@ -378,13 +402,17 @@ ${nav("")}
 <div class="opening" data-hero>
   <canvas data-globe aria-hidden="true"></canvas>
   <div class="picker" role="group" aria-label="Choose a trip to look at">
-    ${trips.map((t, i) => `<button type="button" aria-pressed="${i === 0}" data-pick="${t.id}" style="--h:${t.hue}" data-name="${t.name}" data-zone="${t.zone}" data-place="${t.place}" data-say="${t.ask}" data-photo="photos/${t.id === "turkiye" ? "istanbul" : t.photo}.webp" data-city="${t.stops[0].name}" data-lng="${t.stops[0].lng}" data-lat="${t.stops[0].lat}"><img src="photos/${t.photo}-900.webp" alt="" style="--at:${t.crop[0]}%;object-position:50% ${t.crop[1]}%"><b>${t.name}</b><span>${t.days.length} days<i>, from ${rupees(t.price)}</i></span>${outline(t)}</button>`).join("\n    ")}
+    ${trips.map((t, i) => `<button type="button" aria-pressed="${i === 0}" data-pick="${t.id}" style="--h:${t.hue}" data-name="${t.name}" data-zone="${t.zone}" data-place="${t.place}" data-say="${t.ask}" data-photo="photos/${t.id === "turkiye" ? "istanbul" : t.photo}.webp" data-city="${t.stops[0].name}" data-lng="${t.stops[0].lng}" data-lat="${t.stops[0].lat}"><img src="photos/${t.photo}-900.webp" alt="" style="--at:${t.crop[0]}%;object-position:50% ${t.crop[1]}%"><b>${t.name}</b><span>${t.days.length} days<i>from ${rupees(t.price)}</i></span>${outline(t)}</button>`).join("\n    ")}
   </div>
   <h1 aria-label="Kidhar?" data-word><span class="layer" aria-hidden="true" data-photo="photos/cappadocia-sky.webp"><span style="background-image:var(--shade),url(photos/cappadocia-sky.webp)">${letters("Kidhar?")}</span><span class="frost">${letters("Kidhar?")}</span></span></h1>
   <div class="opening-words">
-    <p class="opening-line">Five trips <span class="cap" aria-hidden="true">${trips.map((t, i) => `<img src="photos/${t.panel}-900.webp" alt="" style="object-position:${t.panelFocus}" data-for="${t.id}"${i ? ' loading="lazy"' : ' class="on"'}>`).join("")}</span> a&nbsp;year. Twelve seats <span class="cap cap-seats" aria-hidden="true"><svg viewBox="0 0 23.8 20.4">${seats()}</svg></span> on each.</p>
+    <p class="opening-line">Five trips <span class="cap" aria-hidden="true">${trips.map((t, i) => `<img src="photos/${t.panel}-900.webp" alt="" style="object-position:${t.panelFocus}" data-for="${t.id}"${i ? ' loading="lazy"' : ' class="on"'}>`).join("")}</span> a&nbsp;year.<br>Twelve seats <span class="cap cap-seats" aria-hidden="true"><svg viewBox="0 0 23.8 20.4">${seats()}</svg></span> each.</p>
     <p data-clock>Kidhar is Hindi for “where to?”</p>
-    <a class="button" href="trips/${first.id}.html" data-hero-link>See the ${first.name} trip</a>
+    <div class="explore">
+      <a class="button" href="trips/${first.id}.html" data-hero-link>See the ${first.name} trip</a>
+      <button data-shift="-1" aria-label="Previous destination"></button>
+      <button data-shift="1" aria-label="Next destination"></button>
+    </div>
   </div>
 </div>
 <section class="scene" data-scene>
@@ -393,7 +421,11 @@ ${nav("")}
       <img src="photos/cappadocia-sky.webp" alt="${altFor(first.photo)}" loading="lazy">
       ${balloons.map(([id, x, y, w, speed]) => `<span style="left:${x}%;top:${y}%;width:${w}%;--speed:${speed}"><img src="photos/balloons/${id}.webp" alt="" loading="lazy"></span>`).join("")}
     </div></div>
-    <p>${"One van, one guide and twelve people at most. Every day is planned before you book, and the whole plan is here to read.".split(" ").map((w, i) => `<span style="--i:${i}">${w}</span>`).join(" ")}</p>
+    <div class="scene-copy">
+      <span>Cappadocia, Türkiye</span>
+      <p>One van. One guide.<br>Twelve travellers.</p>
+      <a class="scene-link" href="#trips">Explore all five trips ↓</a>
+    </div>
   </div>
 </section>
 
@@ -402,7 +434,8 @@ ${nav("")}
   <h2>The five trips</h2>
   ${trips.map((t) => `<article class="trip trip-${t.id}" id="panel-${t.id}" style="--h:${t.hue}">
     <a href="trips/${t.id}.html">
-      <div class="trip-photo" style="view-transition-name:${t.id}">${img("", t.panel, altFor(t.panel), "(max-width: 860px) 100vw, 60vw", `loading="lazy" style="object-position:${t.panelFocus}"`)}</div>
+      <div class="trip-photo" style="view-transition-name:${t.id}">${img("", t.panel, altFor(t.panel), "(max-width: 860px) 100vw, 76vw", `loading="lazy" decoding="async" style="object-position:${t.panelFocus}"`)}</div>
+      ${routeStrip(t)}
       <div class="trip-words">
         <h3>${t.name}</h3>
         <p>${t.line}</p>
@@ -419,7 +452,7 @@ ${vanSection("h2", `<p><a href="prices.html">See what the price covers</a></p>`)
 <section class="gallery" id="gallery" aria-label="Photos" data-gallery>
   <h2>Along the way</h2>
   <div class="strip" tabindex="0" role="group" aria-label="Photos, scroll sideways">
-    ${shots.map((s, i) => `<figure><button type="button" data-shot="${i}" data-large="photos/${s.photo}.webp" data-text="${s.caption}">${img("", s.photo, s.caption, "(max-width: 640px) 80vw, 40vw", 'loading="lazy"')}</button><figcaption>${s.caption}</figcaption></figure>`).join("\n    ")}
+    ${shots.map((s, i) => `<figure><button type="button" data-shot="${i}" data-large="photos/${s.photo}.webp" data-text="${s.caption}">${img("", s.photo, s.caption, "(max-width: 640px) 80vw, 40vw", 'loading="lazy" decoding="async"')}</button><figcaption>${s.caption}</figcaption></figure>`).join("\n    ")}
   </div>
   <div class="ring-controls" hidden data-ring-controls>
     <p aria-live="polite"></p>
@@ -465,12 +498,12 @@ ${nav("../")}
     <p>${t.line}</p>
     <a class="button" href="../ask.html?trip=${t.id}">Ask about ${t.name}</a>
   </div>
-  <div class="trip-hero-photo" style="view-transition-name:${t.id}">${img("../", t.photo, altFor(t.photo), "100vw", `fetchpriority="high" style="object-position:${t.focus}"`)}</div>
+  <div class="trip-hero-photo" style="view-transition-name:${t.id}">${img("../", t.photo, altFor(t.photo), "100vw", `fetchpriority="high" style="object-position:${t.focus}"`)}${routeStrip(t, true)}</div>
 </div>
 <dl class="facts">
   <div><dt>Length</dt><dd>${t.days.length} days</dd></div>
   <div><dt>Runs</dt><dd>${monthText(t.months)}</dd></div>
-  <div><dt>Sample price</dt><dd>${rupees(t.price)} each, sharing a room. <a href="../prices.html">What it covers</a></dd></div>
+  <div><dt>Sample price</dt><dd>${rupees(t.price)} each, sharing a room. <a href="../prices.html?trip=${t.id}">Calculate your price</a></dd></div>
   <div><dt>Own room</dt><dd>${rupees(t.single)} more</dd></div>
 </dl>
 ${days("../", t, `${count[0].toUpperCase() + count.slice(1)} days, ${words[t.stops.length]} stops`, `<div class="plan-tools"><button class="button dark" type="button" data-print>Print the day plan</button><button class="button line" type="button" data-copy>Copy the link</button></div>`)}

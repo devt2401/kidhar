@@ -1,7 +1,7 @@
 // Photos ripple under the mouse. One small WebGL program is shared by every photo:
 // for each pixel it works out how far the mouse is, then reads the photo from a slightly different place.
 (() => {
-  const photos = document.querySelectorAll(".trip-photo img, .trip-hero-photo img, .next-trip img");
+  const photos = document.querySelectorAll(".trip-hero-photo img, .next-trip img");
   if (!photos.length || !matchMedia("(hover: hover) and (prefers-reduced-motion: no-preference)").matches) return;
   const canvas = document.createElement("canvas");
   canvas.setAttribute("aria-hidden", "true");
@@ -50,7 +50,7 @@
     try { gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, image); } catch { return false; }
     photo = image;
     // Copy the photo's own crop (object-fit: cover), so nothing jumps when the canvas goes on top.
-    const w = image.offsetWidth, h = image.offsetHeight, sharp = Math.min(devicePixelRatio || 1, 1.5);
+    const w = image.offsetWidth, h = image.offsetHeight, sharp = Math.min(devicePixelRatio || 1, 1.25, 1500 / w);
     canvas.width = w * sharp; canvas.height = h * sharp;
     gl.viewport(0, 0, canvas.width, canvas.height);
     const scale = Math.max(w / image.naturalWidth, h / image.naturalHeight);
@@ -77,6 +77,16 @@
     frame = requestAnimationFrame(loop);
   };
 
+  // Never repaint a full-size WebGL texture behind a scrolling page.
+  const rest = () => {
+    if (!photo) return;
+    cancelAnimationFrame(frame);
+    frame = 0; power = 0; inside = false; photo = null;
+    canvas.remove();
+  };
+  addEventListener("scroll", rest, { passive: true });
+  addEventListener("resize", rest);
+  document.addEventListener("visibilitychange", rest);
   photos.forEach((image) => {
     const area = image.closest("a, .trip-hero-photo");
     const point = (event) => {

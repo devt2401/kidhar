@@ -2,6 +2,17 @@
 
 Each version below is its own commit. They were uploaded together on 27 December 2026 from saved copies. Two earlier drafts weren't saved.
 
+## 3.5 Smoother trips and travel planning
+- Pause the globe and photo ripple during scrolling, cache itinerary positions and reduce header and map repainting.
+- Use one constant-speed desktop gallery animation, a light vertical pan on phones and early photo decoding. Remove the gallery ripple and tilt loop.
+- Add a slow camera push over Cappadocia, a softer transition into the trips and a route trace on hover or keyboard focus.
+- Shorten the balloon scene, add destination controls, show available trips by month and carry each itinerary into pricing and enquiry.
+- Add a sticky day selector and synchronize the route marker, photo and active day during scrolling.
+- Show the route and first day at each stop on trip photos, with links into the day plan on destination pages.
+- Enlarge destination photography, show mobile fares and give the headline and globe separate space.
+- Carry the room choice into the enquiry, let visitors change it, and show the room breakdown and sample total in the preview.
+- Announce the calculator total to screen readers.
+
 ## 3.4 Launch fixes
 - Added link previews, a picture for them (`share.jpg`), one official address per page and fuller descriptions.
 - The enquiry form says at the top that nothing is sent or saved. With JavaScript off, it no longer puts what you typed in the page address.

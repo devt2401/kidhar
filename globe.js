@@ -42,8 +42,8 @@
     width = box.width; height = box.height;
     canvas.width = width * sharp; canvas.height = height * sharp;
     pen.setTransform(sharp, 0, 0, sharp, 0, 0);
-    if (innerWidth > 860) { size = Math.min(height * 0.42, width * 0.29); cx = width * 0.69; cy = height * 0.7; }
-    else if (innerWidth > 640) { size = width * 0.36; cx = width * 0.78; cy = height - size - 40; }
+    if (innerWidth > 860) { size = Math.min(height * 0.32, width * 0.24); cx = width * 0.74; cy = height * 0.84; }
+    else if (innerWidth > 640) { size = width * 0.29; cx = width * 0.79; cy = height - size - 52; }
     else { size = Math.min(width * 0.43, 260); cx = width / 2; cy = height - size - 40; }
   };
   // Turn the ball until the middle of the flight path faces you.
@@ -135,8 +135,16 @@
     pen.globalAlpha = 1;
   };
 
+  // Keep the last globe frame on screen while the page moves.
+  let scrolling = false, resume;
+  addEventListener("scroll", () => {
+    if (!seen || calm) return;
+    scrolling = true;
+    clearTimeout(resume);
+    resume = setTimeout(() => { scrolling = false; if (seen) wake(); }, 120);
+  }, { passive: true });
   const loop = (now) => {
-    if (!seen || document.hidden) { running = false; return; }
+    if (!seen || scrolling || document.hidden) { running = false; return; }
     turn += (turnTo - turn) * 0.045; tilt += (tiltTo - tilt) * 0.045;
     if (!drag) turnTo += Math.cos(now / 4200) * 0.00035;
     // When nothing is moving much, every second picture is enough.
