@@ -2,6 +2,20 @@
 
 Each version below is its own commit. They were uploaded together on 27 December 2026 from saved copies. Two earlier drafts weren't saved.
 
+## 4.0 Kidhar?
+- New design. The opening is one full-screen photo: "Kidhar?" asks, and the country you pick answers. Swipe the photo or press a country to move on.
+- Shorter pages. Each says enough to get you interested, then a Contact us button takes you to the form. Contact us is in the menu, on every page and in a bar at the bottom on phones.
+- Four colours: black, off-white, soft pink and bottle green.
+- Pick a country and the photo melts into the next one. Move the mouse and its near and far parts shift.
+- The trips are nine photo strips. Hover, tap or tab to one and it opens.
+- A suitcase, modelled in Blender, comes apart as you scroll and shows what the price covers.
+- Four new trips: Japan, Sri Lanka, Indonesia and Greece. That makes nine.
+- Save trips and compare them side by side.
+- A Dates page with a departures board, seats left, and filters for month, budget and what you like.
+- The seat picker blocks seats already taken on the date you choose. A ticket gets punched with your month and seats, and you can pick the month on the ticket itself.
+- Trip pages have a route map, one line per stop, dates, spoken phrases, a calendar file and a WhatsApp link.
+- Removed the globe and frosted glass. Phones download less.
+
 ## 3.5 Smoother trips and travel planning
 - Pause the globe and photo ripple during scrolling, cache itinerary positions and reduce header and map repainting.
 - Use one constant-speed desktop gallery animation, a light vertical pan on phones and early photo decoding. Remove the gallery ripple and tilt loop.
