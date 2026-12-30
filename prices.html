@@ -4,27 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Prices | Kidhar</title>
-<meta name="description" content="Pick a trip and seats in the van to see a sample price, and read what it covers. A sample travel website.">
+<meta name="description" content="Pick a trip, a date and your seats in the van to see a sample price, and read what it covers. A sample travel website.">
 <meta name="robots" content="noindex">
 <link rel="canonical" href="https://devt2401.github.io/kidhar/prices.html">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Kidhar, a sample website">
 <meta property="og:title" content="Prices | Kidhar">
-<meta property="og:description" content="Pick a trip and seats in the van to see a sample price, and read what it covers. A sample travel website.">
+<meta property="og:description" content="Pick a trip, a date and your seats in the van to see a sample price, and read what it covers. A sample travel website.">
 <meta property="og:url" content="https://devt2401.github.io/kidhar/prices.html">
 <meta property="og:image" content="https://devt2401.github.io/kidhar/share.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="The Kidhar home page, with photos of five countries">
+<meta property="og:image:alt" content="The Kidhar home page: the word Kidhar? answered by a country over its photo">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#07070b">
+<meta name="theme-color" content="#0b0d0c">
 <script>try { document.documentElement.dataset.theme = localStorage.getItem("theme") || "dark"; } catch {}</script>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<style>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }</style>
-<link rel="stylesheet" href="font.css">
+<link rel="preload" as="font" type="font/woff2" href="archivo.woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script src="site.js" defer></script>
-
 </head>
 <body class="inner">
 <a class="skip" href="#main">Skip to the page</a>
@@ -34,106 +32,105 @@
     <a href="index.html#trips">Trips</a>
     <a href="dates.html">Dates</a>
     <a href="prices.html" aria-current="page">Prices</a>
-    <a href="ask.html">Ask about a trip</a>
   </nav>
+  <button class="saved-open" type="button" aria-haspopup="dialog" data-saved-open>Saved <b data-saved-count>0</b></button>
   <button class="theme" type="button" aria-label="Light mode" aria-pressed="false" data-theme-switch><i></i></button>
+  <a class="button nav-contact" href="ask.html">Contact us</a>
   <button class="menu-open" type="button" aria-haspopup="dialog" data-menu-open>Menu</button>
 </header>
 <dialog class="menu" aria-label="Menu" data-menu>
-  <div class="menu-top"><span class="brand">Kidhar<svg class="mark" viewBox="0 0 24 30" aria-hidden="true"><path d="M4 9.5a8 8 0 1 1 11.6 7.1c-2.6 1.3-3.6 2.4-3.6 4.6"/><circle cx="12" cy="26.6" r="2.9"/></svg></span><button type="button" data-menu-close>Close</button></div>
-  <ul class="menu-trips"><li><a href="trips/turkiye.html">Türkiye</a></li><li><a href="trips/vietnam.html">Vietnam</a></li><li><a href="trips/morocco.html">Morocco</a></li><li><a href="trips/egypt.html">Egypt</a></li><li><a href="trips/peru.html">Peru</a></li></ul>
-  <ul>
+  <div class="menu-top"><span class="brand">Kidhar<svg class="mark" viewBox="0 0 24 30" aria-hidden="true"><path d="M4 9.5a8 8 0 1 1 11.6 7.1c-2.6 1.3-3.6 2.4-3.6 4.6"/><circle cx="12" cy="26.6" r="2.9"/></svg></span><button class="button line" type="button" data-menu-close>Close</button></div>
+  <ul class="menu-trips"><li><a href="trips/turkiye.html">Türkiye<span lang="hi">तुर्किये</span></a></li><li><a href="trips/vietnam.html">Vietnam<span lang="hi">वियतनाम</span></a></li><li><a href="trips/morocco.html">Morocco<span lang="hi">मोरक्को</span></a></li><li><a href="trips/egypt.html">Egypt<span lang="hi">मिस्र</span></a></li><li><a href="trips/peru.html">Peru<span lang="hi">पेरू</span></a></li><li><a href="trips/japan.html">Japan<span lang="hi">जापान</span></a></li><li><a href="trips/sri-lanka.html">Sri Lanka<span lang="hi">श्रीलंका</span></a></li><li><a href="trips/indonesia.html">Indonesia<span lang="hi">इंडोनेशिया</span></a></li><li><a href="trips/greece.html">Greece<span lang="hi">ग्रीस</span></a></li></ul>
+  <ul class="menu-pages">
     <li><a href="dates.html">Dates</a></li>
     <li><a href="prices.html">Prices</a></li>
-    <li><a href="ask.html">Ask about a trip</a></li>
-  </ul>
+    </ul>
+  <a class="button" href="ask.html">Contact us</a>
+</dialog>
+<dialog class="saved" aria-labelledby="saved-title" data-saved data-root="">
+  <div class="menu-top"><h2 id="saved-title">Saved trips</h2><button class="button line" type="button" data-saved-close>Close</button></div>
+  <div data-saved-body></div>
 </dialog>
 <main id="main">
-<section class="prices" id="prices" data-prices>
-  <div class="prices-form">
-    <h1>One van, 12 seats</h1>
-    <p>That’s the whole group. Pick a seat to see a sample price.</p>
-    <div class="field"><label for="price-trip">Trip</label>
-      <select id="price-trip"><option value="turkiye">Türkiye</option><option value="vietnam">Vietnam</option><option value="morocco">Morocco</option><option value="egypt">Egypt</option><option value="peru">Peru</option></select></div>
-    <div class="postcard wide" data-postcard>
-  <img loading="lazy" src="photos/istanbul-900.webp" alt="" style="object-position:62% 50%" data-view="turkiye"><img loading="lazy" src="photos/nha-trang-900.webp" alt="" style="object-position:60% 50%" data-view="vietnam"><img loading="lazy" src="photos/fes-900.webp" alt="" style="object-position:55% 45%" data-view="morocco"><img loading="lazy" src="photos/luxor-900.webp" alt="" style="object-position:45% 50%" data-view="egypt"><img loading="lazy" src="photos/cusco-900.webp" alt="" style="object-position:15% 60%" data-view="peru">
-  <span></span>
-</div>
+<section class="fare" id="prices" data-prices>
+  <div class="fare-words">
+    <h1>Pick your own seat</h1>
+    <p>Twelve seats, and that’s the whole group.</p>
+  </div>
+  <div class="fare-form">
+    <div class="field"><label for="price-trip">Trip</label><select id="price-trip"><option value="turkiye" selected>Türkiye, 9 days</option><option value="vietnam">Vietnam, 8 days</option><option value="morocco">Morocco, 8 days</option><option value="egypt">Egypt, 9 days</option><option value="peru">Peru, 10 days</option><option value="japan">Japan, 9 days</option><option value="sri-lanka">Sri Lanka, 7 days</option><option value="indonesia">Indonesia, 8 days</option><option value="greece">Greece, 8 days</option></select></div>
+    <div class="field"><label for="price-date">Leaves Mumbai</label><select id="price-date"></select></div>
     <div class="stepper" role="group" aria-label="Travellers">
       <span>Travellers</span>
-      <button type="button" data-step="-1" aria-label="One traveller fewer">−</button>
+      <button type="button" data-step="-1" aria-label="One traveller fewer"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
       <output data-count>2</output>
-      <button type="button" data-step="1" aria-label="One traveller more">+</button>
+      <button type="button" data-step="1" aria-label="One traveller more"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
     </div>
     <label class="check"><input type="checkbox" data-own-room> Everyone gets their own room</label>
-    <div class="total">
-      <strong data-total aria-hidden="true"></strong>
-      <span data-sum aria-live="polite"></span>
-    </div>
-    <a class="button dark" href="ask.html" data-take-seats>Ask for these seats</a>
+  </div>
+  <div class="fare-van"><svg class="van" viewBox="0 0 640 300" role="group" aria-label="A van seen from above. Pick your seats." data-van>
+    <defs><linearGradient id="van-sky" x1="0" y1="0" x2=".35" y2="1"><stop class="sky-dusk"/><stop class="sky-paint" offset=".52"/><stop class="sky-glow" offset="1"/></linearGradient></defs>
+    <rect class="tyre" x="96" y="12" width="74" height="22" rx="7"/><rect class="tyre" x="96" y="266" width="74" height="22" rx="7"/>
+    <rect class="tyre" x="462" y="12" width="74" height="22" rx="7"/><rect class="tyre" x="462" y="266" width="74" height="22" rx="7"/>
+    <path class="body" d="M44 26H530c60 0 92 46 92 124s-32 124-92 124H44c-15 0-26-11-26-26V52c0-15 11-26 26-26Z"/>
+    <path class="floor" d="M46 42H452V258H46c-6 0-10-4-10-10V52c0-6 4-10 10-10Z"/>
+    <path class="glass" d="M536 46c30 22 46 58 46 104s-16 82-46 104l-22-14c18-24 27-54 27-90s-9-66-27-90Z"/>
+    <g class="seat" role="checkbox" tabindex="0" aria-checked="false" aria-label="Seat 1" data-seat="1"><rect x="372" y="52" width="62" height="50" rx="9"/><path class="back" d="M383 62v30"/><text x="409" y="84" text-anchor="middle">1</text></g>
+    <g class="seat" role="checkbox" tabindex="0" aria-checked="false" aria-label="Seat 2" data-seat="2"><rect x="372" y="112" width="62" height="50" rx="9"/><path class="back" d="M383 122v30"/><text x="409" y="144" text-anchor="middle">2</text></g>
+    <g class="seat" role="checkbox" tabindex="0" aria-checked="false" aria-label="Seat 3" data-seat="3"><rect x="372" y="198" width="62" height="50" rx="9"/><path class="back" d="M383 208v30"/><text x="409" y="230" text-anchor="middle">3</text></g>
+    <g class="seat" role="checkbox" tabindex="0" aria-checked="false" aria-label="Seat 4" data-seat="4"><rect x="268" y="52" width="62" height="50" rx="9"/><path class="back" d="M279 62v30"/><text x="305" y="84" text-anchor="middle">4</text></g>
+    <g class="seat" role="checkbox" tabindex="0" aria-checked="false" aria-label="Seat 5" data-seat="5"><rect x="268" y="112" width="62" height="50" rx="9"/><path class="back" d="M279 122v30"/><text x="305" y="144" text-anchor="middle">5</text></g>
+    <g class="seat" role="checkbox" tabindex="0" aria-checked="false" aria-label="Seat 6" data-seat="6"><rect x="268" y="198" width="62" height="50" rx="9"/><path class="back" d="M279 208v30"/><text x="305" y="230" text-anchor="middle">6</text></g>
+    <g class="seat" role="checkbox" tabindex="0" aria-checked="false" aria-label="Seat 7" data-seat="7"><rect x="164" y="52" width="62" height="50" rx="9"/><path class="back" d="M175 62v30"/><text x="201" y="84" text-anchor="middle">7</text></g>
+    <g class="seat" role="checkbox" tabindex="0" aria-checked="false" aria-label="Seat 8" data-seat="8"><rect x="164" y="112" width="62" height="50" rx="9"/><path class="back" d="M175 122v30"/><text x="201" y="144" text-anchor="middle">8</text></g>
+    <g class="seat" role="checkbox" tabindex="0" aria-checked="false" aria-label="Seat 9" data-seat="9"><rect x="164" y="198" width="62" height="50" rx="9"/><path class="back" d="M175 208v30"/><text x="201" y="230" text-anchor="middle">9</text></g>
+    <g class="seat" role="checkbox" tabindex="0" aria-checked="false" aria-label="Seat 10" data-seat="10"><rect x="60" y="52" width="62" height="50" rx="9"/><path class="back" d="M71 62v30"/><text x="97" y="84" text-anchor="middle">10</text></g>
+    <g class="seat" role="checkbox" tabindex="0" aria-checked="false" aria-label="Seat 11" data-seat="11"><rect x="60" y="112" width="62" height="50" rx="9"/><path class="back" d="M71 122v30"/><text x="97" y="144" text-anchor="middle">11</text></g>
+    <g class="seat" role="checkbox" tabindex="0" aria-checked="false" aria-label="Seat 12" data-seat="12"><rect x="60" y="198" width="62" height="50" rx="9"/><path class="back" d="M71 208v30"/><text x="97" y="230" text-anchor="middle">12</text></g>
+    <g class="crew"><rect x="462" y="52" width="48" height="50" rx="9"/><rect x="462" y="198" width="48" height="50" rx="9"/><text x="486" y="82" text-anchor="middle">Driver</text><text x="486" y="228" text-anchor="middle">Guide</text></g>
+  </svg></div>
+  <div class="fare-total">
+    <strong data-total aria-hidden="true"></strong>
+    <span data-sum aria-live="polite"></span>
+    <a class="button" href="ask.html" data-take-seats>Contact us about these seats</a>
     <p class="small">Sample prices, without flights from India.</p>
     
   </div>
-  <svg class="van" viewBox="0 0 640 300" role="img" aria-label="A van seen from above with 12 passenger seats. Use the plus and minus buttons to fill them." data-van>
-    <defs><linearGradient id="paint"><stop stop-color="#ff9a5c"/><stop offset=".55" stop-color="#ffb93a"/><stop offset="1" stop-color="#ffd24a"/></linearGradient><linearGradient id="beam"><stop stop-color="#ffe9a8" stop-opacity=".55"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></linearGradient></defs>
-    <path class="road" d="M-30 -26H1700M-30 326H1700"/>
-    <path class="beam" d="M604 66 1040 -40V150L610 96ZM610 204 1040 150V340L604 234Z" fill="url(#beam)"/>
-    <rect class="wheel" x="96" y="14" width="74" height="22" rx="8"/><rect class="wheel" x="96" y="264" width="74" height="22" rx="8"/>
-    <rect class="wheel" x="462" y="14" width="74" height="22" rx="8"/><rect class="wheel" x="462" y="264" width="74" height="22" rx="8"/>
-    <path class="body" fill="url(#paint)" d="M44 28H530c56 0 88 44 88 122s-32 122-88 122H44c-14 0-24-10-24-24V52c0-14 10-24 24-24Z"/>
-    <path class="glass" d="M540 50c26 20 40 54 40 100s-14 80-40 100"/>
-    <g class="seat" data-seat><rect x="366" y="52" width="58" height="50" rx="5"/><path class="back" d="M377 61v32"/></g>
-    <g class="seat" data-seat><rect x="366" y="112" width="58" height="50" rx="5"/><path class="back" d="M377 121v32"/></g>
-    <g class="seat" data-seat><rect x="366" y="198" width="58" height="50" rx="5"/><path class="back" d="M377 207v32"/></g>
-    <g class="seat" data-seat><rect x="268" y="52" width="58" height="50" rx="5"/><path class="back" d="M279 61v32"/></g>
-    <g class="seat" data-seat><rect x="268" y="112" width="58" height="50" rx="5"/><path class="back" d="M279 121v32"/></g>
-    <g class="seat" data-seat><rect x="268" y="198" width="58" height="50" rx="5"/><path class="back" d="M279 207v32"/></g>
-    <g class="seat" data-seat><rect x="170" y="52" width="58" height="50" rx="5"/><path class="back" d="M181 61v32"/></g>
-    <g class="seat" data-seat><rect x="170" y="112" width="58" height="50" rx="5"/><path class="back" d="M181 121v32"/></g>
-    <g class="seat" data-seat><rect x="170" y="198" width="58" height="50" rx="5"/><path class="back" d="M181 207v32"/></g>
-    <g class="seat" data-seat><rect x="72" y="52" width="58" height="50" rx="5"/><path class="back" d="M83 61v32"/></g>
-    <g class="seat" data-seat><rect x="72" y="112" width="58" height="50" rx="5"/><path class="back" d="M83 121v32"/></g>
-    <g class="seat" data-seat><rect x="72" y="198" width="58" height="50" rx="5"/><path class="back" d="M83 207v32"/></g>
-    <g class="crew"><rect x="466" y="52" width="54" height="50" rx="5"/><rect x="466" y="198" width="54" height="50" rx="5"/><text x="493" y="83" text-anchor="middle">Driver</text><text x="493" y="229" text-anchor="middle">Guide</text></g>
-  </svg>
+  <div class="ticket" data-ticket>
+  <div class="ticket-main">
+    <p class="ticket-top" aria-hidden="true"><span class="brand">Kidhar<svg class="mark" viewBox="0 0 24 30" aria-hidden="true"><path d="M4 9.5a8 8 0 1 1 11.6 7.1c-2.6 1.3-3.6 2.4-3.6 4.6"/><circle cx="12" cy="26.6" r="2.9"/></svg></span><span lang="hi">किधर?</span></p>
+    <p class="ticket-way" aria-hidden="true"><b>BOM</b><svg viewBox="0 0 90 20"><path d="M4 16Q45 -8 86 16"/></svg><b data-t="code"></b></p>
+    <p class="ticket-hint" id="ticket-hint">Pick your month</p>
+    <div class="punch" role="group" aria-labelledby="ticket-hint" data-t="months"><button type="button" disabled>Jan</button><button type="button" disabled>Feb</button><button type="button" disabled>Mar</button><button type="button" disabled>Apr</button><button type="button" disabled>May</button><button type="button" disabled>Jun</button><button type="button" disabled>Jul</button><button type="button" disabled>Aug</button><button type="button" disabled>Sep</button><button type="button" disabled>Oct</button><button type="button" disabled>Nov</button><button type="button" disabled>Dec</button></div>
+    <div class="punch" aria-hidden="true" data-t="seats"><i>1</i><i>2</i><i>3</i><i>4</i><i>5</i><i>6</i><i>7</i><i>8</i><i>9</i><i>10</i><i>11</i><i>12</i></div>
+  </div>
+  <div class="ticket-stub" aria-hidden="true"><p data-t="name"></p><p data-t="date"></p><strong data-t="fare"></strong><small>Sample, not a real ticket</small></div>
+</div>
 </section>
 <section class="included" id="included">
-  <h2>What the price covers</h2>
-  <div class="covers">
-    <div>
-      <h3>We pay for</h3>
-      <ul>
-        <li>Hotels, with breakfast every day</li>
-        <li>Flights, trains and the van between stops</li>
-        <li>Airport rides at both ends</li>
-        <li>A guide who stays with the group</li>
-        <li>Entry tickets for places in the day plan</li>
-      </ul>
-    </div>
-    <div>
-      <h3>You pay for</h3>
-      <ul>
-        <li>Flights from India and back</li>
-        <li>Your visa and travel insurance</li>
-        <li>Lunches and dinners, unless the day plan says so</li>
-        <li>Extras you choose, like a balloon ride</li>
-      </ul>
-    </div>
-  </div>
+  <dl>
+    <div><dt>In the price</dt><dd>Hotels with breakfast, a guide, travel between stops and entry tickets.</dd></div>
+    <div><dt>Not in the price</dt><dd>Flights from India, your visa, insurance, and most lunches and dinners.</dd></div>
+  </dl>
+</section>
+<section class="contact">
+  <img class="print" src="prints/kidhar.webp" width="1000" height="543" alt="" loading="lazy" decoding="async">
+  <div><h2>Coming as a family or a group?</h2><p>Tell us how many you are.</p></div>
+  <a class="button" href="ask.html">Contact us</a>
 </section>
 </main>
-<script type="application/json" id="trip-data">[{"id":"turkiye","name":"Türkiye","price":118000,"single":26000,"months":[4,5,6,9,10],"code":"IST","hue":42,"route":"Istanbul → Cappadocia → Antalya"},{"id":"vietnam","name":"Vietnam","price":92000,"single":18000,"months":[2,3,4,5,6,7],"code":"DAD","hue":88,"route":"Da Nang → Hoi An → Nha Trang"},{"id":"morocco","name":"Morocco","price":112000,"single":22000,"months":[3,4,5,9,10,11],"code":"TNG","hue":255,"route":"Tangier → Chefchaouen → Fes"},{"id":"egypt","name":"Egypt","price":98000,"single":20000,"months":[10,11,12,1,2,3,4],"code":"CAI","hue":190,"route":"Cairo → Luxor → Hurghada"},{"id":"peru","name":"Peru","price":215000,"single":38000,"months":[5,6,7,8,9],"code":"LIM","hue":325,"route":"Lima → Cusco → Machu Picchu"}]</script>
 <footer>
   <p class="brand">Kidhar<svg class="mark" viewBox="0 0 24 30" aria-hidden="true"><path d="M4 9.5a8 8 0 1 1 11.6 7.1c-2.6 1.3-3.6 2.4-3.6 4.6"/><circle cx="12" cy="26.6" r="2.9"/></svg></p>
-  <ul><li><a href="trips/turkiye.html">Türkiye</a></li><li><a href="trips/vietnam.html">Vietnam</a></li><li><a href="trips/morocco.html">Morocco</a></li><li><a href="trips/egypt.html">Egypt</a></li><li><a href="trips/peru.html">Peru</a></li></ul>
+  <ul><li><a href="trips/turkiye.html">Türkiye</a></li><li><a href="trips/vietnam.html">Vietnam</a></li><li><a href="trips/morocco.html">Morocco</a></li><li><a href="trips/egypt.html">Egypt</a></li><li><a href="trips/peru.html">Peru</a></li><li><a href="trips/japan.html">Japan</a></li><li><a href="trips/sri-lanka.html">Sri Lanka</a></li><li><a href="trips/indonesia.html">Indonesia</a></li><li><a href="trips/greece.html">Greece</a></li></ul>
   <div>
-    <p>Kidhar is a sample website designed and built by <a href="https://github.com/devt2401">Devavrat Tiwari</a>. The company, trips and prices are made up. The photos are real.</p>
+    <p>Kidhar is a sample website designed and built by <a href="https://github.com/devt2401">Devavrat Tiwari</a>. The company, trips, dates and prices are made up. The photos are real.</p>
     <details>
-      <summary>Photo credits</summary>
-      <p>The photos were resized and some are cropped. In the big Cappadocia photo on the home page, the balloons were cut out so they can move. Our edited copies of CC BY-SA photos are shared under the same licence as the original.</p>
-      <ul><li><a href="https://unsplash.com/photos/many-hot-air-balloons-float-over-a-desert-landscape-rpMiaxFnERE">Cappadocia · Balloons at sunrise</a> by John Cameron, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Historical_peninsula_and_modern_skyline_of_Istanbul.jpg">Istanbul · Historic peninsula</a> by Hunanuk, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a></li><li><a href="https://unsplash.com/photos/a-harbor-filled-with-lots-of-boats-next-to-a-city-K6pcgoxD0yw">Antalya · Old harbour</a> by Ant Rozetsky, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://unsplash.com/photos/a-group-of-boats-that-are-sitting-in-the-water-SDC707W7fxI">Hoi An · Old town riverside</a> by Yusuke Hatano, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://unsplash.com/photos/dragon-bridge-over-river-city-skyline-and-palm-trees-6Oy-fhKD7Y4">Da Nang · Dragon Bridge</a> by Cong Long Vu, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://unsplash.com/photos/aerial-view-of-beach-dLkyhhC-e6Y">Nha Trang · The beach</a> by Huy, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://unsplash.com/photos/photo-of-city-CJ_DC8Nd2Fk">Fes · The medina at dusk</a> by Hamza Demnati, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://unsplash.com/photos/white-buildings-overlook-a-coastal-city-with-blue-sky-QZEZcrkr0gw">Tangier · Old town walls</a> by Alexandro Fernandez, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://unsplash.com/photos/a-person-standing-in-front-of-a-large-stone-structure-tH4nS6r0C_Y">Luxor · Luxor Temple</a> by Ahmed Elnokrashy, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://unsplash.com/photos/a-birds-eye-view-of-an-island-in-the-middle-of-the-ocean-JQJ2MTtL_TU">Hurghada · Red Sea coast</a> by Bahaa Mourad, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://unsplash.com/photos/plaza-de-armas-in-cusco-with-cathedral-and-mountains-pw7eT19wz4c">Cusco · Plaza de Armas</a> by Sophia Simoes, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://unsplash.com/photos/coastal-city-with-cliffs-overlooking-ocean-waves-ieMzKs0_MbM">Lima · The coast at Miraflores</a> by Marc Wieland, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Chefchaouen-the-blue-city-of-morocco-with-palm-trees-and-the-mountain-view-in-the-backrgound.jpg">Morocco · Chefchaouen</a> by Badr Rachadi, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Pyramids_of_the_Giza_Necropolis.jpg">Egypt · Giza pyramid complex</a> by KennyOMG, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Machu_Picchu,_2023_(012).jpg">Peru · Machu Picchu</a> by Draceane, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Flickr_-_HuTect_ShOts_-_Citadel_of_Salah_El.Din_and_Masjid_Muhammad_Ali_%D9%82%D9%84%D8%B9%D8%A9_%D8%B5%D9%84%D8%A7%D8%AD_%D8%A7%D9%84%D8%AF%D9%8A%D9%86_%D8%A7%D9%84%D8%A3%D9%8A%D9%88%D8%A8%D9%8A_%D9%88%D9%85%D8%B3%D8%AC%D8%AF_%D9%85%D8%AD%D9%85%D8%AF_%D8%B9%D9%84%D9%8A_-_Cairo_-_Egypt_-_17_04_2010_(4).jpg">Cairo · Cairo Citadel</a> by Ahmed Al.Badawy from Cairo, Egypt, <a href="https://creativecommons.org/licenses/by-sa/2.0">CC BY-SA 2.0</a></li></ul>
+      <summary>Photo credits<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></summary>
+      <p>The photos were resized and some are cropped. Faint one-colour prints of them sit behind the contact bands. Our edited copies of CC BY-SA photos are shared under the same licence as the original.</p>
+      <ul><li><a href="https://unsplash.com/photos/many-hot-air-balloons-float-over-a-desert-landscape-rpMiaxFnERE">Cappadocia · Balloons at sunrise</a> by John Cameron, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Historical_peninsula_and_modern_skyline_of_Istanbul.jpg">Istanbul · Historic peninsula</a> by Hunanuk, <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a></li><li><a href="https://unsplash.com/photos/a-harbor-filled-with-lots-of-boats-next-to-a-city-K6pcgoxD0yw">Antalya · Old harbour</a> by Ant Rozetsky, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://unsplash.com/photos/a-group-of-boats-that-are-sitting-in-the-water-SDC707W7fxI">Hoi An · Old town riverside</a> by Yusuke Hatano, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://unsplash.com/photos/dragon-bridge-over-river-city-skyline-and-palm-trees-6Oy-fhKD7Y4">Da Nang · Dragon Bridge</a> by Cong Long Vu, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://unsplash.com/photos/aerial-view-of-beach-dLkyhhC-e6Y">Nha Trang · The beach</a> by Huy, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://unsplash.com/photos/photo-of-city-CJ_DC8Nd2Fk">Fes · The medina at dusk</a> by Hamza Demnati, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://unsplash.com/photos/white-buildings-overlook-a-coastal-city-with-blue-sky-QZEZcrkr0gw">Tangier · Old town walls</a> by Alexandro Fernandez, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://unsplash.com/photos/a-person-standing-in-front-of-a-large-stone-structure-tH4nS6r0C_Y">Luxor · Luxor Temple</a> by Ahmed Elnokrashy, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://unsplash.com/photos/a-birds-eye-view-of-an-island-in-the-middle-of-the-ocean-JQJ2MTtL_TU">Hurghada · Red Sea coast</a> by Bahaa Mourad, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://unsplash.com/photos/plaza-de-armas-in-cusco-with-cathedral-and-mountains-pw7eT19wz4c">Cusco · Plaza de Armas</a> by Sophia Simoes, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://unsplash.com/photos/coastal-city-with-cliffs-overlooking-ocean-waves-ieMzKs0_MbM">Lima · The coast at Miraflores</a> by Marc Wieland, <a href="https://unsplash.com/license">Unsplash License</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Chefchaouen-the-blue-city-of-morocco-with-palm-trees-and-the-mountain-view-in-the-backrgound.jpg">Morocco · Chefchaouen</a> by Badr Rachadi, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Pyramids_of_the_Giza_Necropolis.jpg">Egypt · Giza pyramid complex</a> by KennyOMG, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Machu_Picchu,_2023_(012).jpg">Peru · Machu Picchu</a> by Draceane, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Flickr_-_HuTect_ShOts_-_Citadel_of_Salah_El.Din_and_Masjid_Muhammad_Ali_%D9%82%D9%84%D8%B9%D8%A9_%D8%B5%D9%84%D8%A7%D8%AD_%D8%A7%D9%84%D8%AF%D9%8A%D9%86_%D8%A7%D9%84%D8%A3%D9%8A%D9%88%D8%A8%D9%8A_%D9%88%D9%85%D8%B3%D8%AC%D8%AF_%D9%85%D8%AD%D9%85%D8%AF_%D8%B9%D9%84%D9%8A_-_Cairo_-_Egypt_-_17_04_2010_(4).jpg">Cairo · Cairo Citadel</a> by Ahmed Al.Badawy from Cairo, Egypt, <a href="https://creativecommons.org/licenses/by-sa/2.0">CC BY-SA 2.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Shibuya_Crossing,_Aerial.jpg">Tokyo · Shibuya Crossing</a> by David Kernan, <a href="https://creativecommons.org/licenses/by/4.0">CC BY 4.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:View_of_Mount_Fuji_from_%C5%8Cwakudani_20211202.jpg">Japan · Mount Fuji</a> by Suicasmo, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Osaka_Castle_03bs3200.jpg">Osaka · Osaka Castle</a> by 663highland, <a href="https://creativecommons.org/licenses/by/2.5">CC BY 2.5</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Sigiriya_(141688197).jpeg">Sri Lanka · Sigiriya</a> by Wrobell, <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Kandy_Lake_-_Temple_of_the_Tooth.jpg">Kandy · Temple of the Tooth</a> by Dan arndt, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Colombo_city_skyline_at_night.png">Colombo</a> by Gihanud2001, <a href="https://creativecommons.org/publicdomain/zero/1.0/deed.en">CC0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Pradaksina.jpg">Indonesia · Borobudur</a> by Heri nugroho, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Pura_Ulun_Danu_Bratan,_2022.jpg">Bali · Pura Ulun Danu Bratan</a> by LukeTriton, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Sanur_Beach%2C_Bali_2017-08-21_%282%29.jpg">Denpasar · Sanur Beach</a> by Magul, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:1029_Acropolis_of_Athens_in_Greece_at_night_Photo_by_Giles_Laurent.jpg">Athens · Acropolis of Athens</a> by Giles Laurent, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></li><li><a href="https://commons.wikimedia.org/wiki/File:Meteora%27s_monastery_2.jpg">Greece · Meteora</a> by Stathis floros, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a></li><li><a href="https://unsplash.com/photos/santorini-greece-kYxgm42SQso">Santorini · Oia</a> by Pretty Pink, <a href="https://unsplash.com/license">Unsplash License</a></li></ul>
     </details>
   </div>
 </footer>
+<script type="application/json" id="trip-data">[{"id":"turkiye","name":"Türkiye","hindi":"तुर्किये","price":118000,"single":26000,"months":[4,5,6,9,10],"code":"IST","days":9,"hero":"cappadocia","line":"Istanbul, balloons over Cappadocia, then the coast.","caption":"Balloons over Cappadocia","city":"Istanbul","zone":"Europe/Istanbul","stops":["Istanbul","Cappadocia","Antalya"],"leaves":[["2027-04-10",7],["2027-05-15",3],["2027-09-11",10]],"walking":"Moderate","likes":["Old cities","Sea","Food"]},{"id":"vietnam","name":"Vietnam","hindi":"वियतनाम","price":92000,"single":18000,"months":[2,3,4,5,6,7],"code":"DAD","days":8,"hero":"hoi-an","line":"Da Nang, lantern-lit Hoi An and a train down the coast.","caption":"The riverside in Hoi An","city":"Da Nang","zone":"Asia/Ho_Chi_Minh","stops":["Da Nang","Hoi An","Nha Trang"],"leaves":[["2027-02-20",11],["2027-03-13",8],["2027-06-05",2]],"walking":"Easy","likes":["Sea","Food","Old cities"]},{"id":"morocco","name":"Morocco","hindi":"मोरक्को","price":112000,"single":22000,"months":[3,4,5,9,10,11],"code":"TNG","days":8,"hero":"chefchaouen","line":"White Tangier, blue Chefchaouen and the old city of Fes.","caption":"The blue town of Chefchaouen","city":"Tangier","zone":"Africa/Casablanca","stops":["Tangier","Chefchaouen","Fes"],"leaves":[["2027-03-20",9],["2027-05-01",5],["2027-10-09",1]],"walking":"Moderate","likes":["Old cities","Mountains","Food"]},{"id":"egypt","name":"Egypt","hindi":"मिस्र","price":98000,"single":20000,"months":[10,11,12,1,2,3,4],"code":"CAI","days":9,"hero":"giza","line":"Cairo, the temples of Luxor and two nights by the Red Sea.","caption":"The pyramids at Giza","city":"Cairo","zone":"Africa/Cairo","stops":["Cairo","Luxor","Hurghada"],"leaves":[["2027-01-23",10],["2027-02-13",6],["2027-11-06",4]],"walking":"Easy","likes":["Ruins","Sea","Desert"]},{"id":"peru","name":"Peru","hindi":"पेरू","price":215000,"single":38000,"months":[5,6,7,8,9],"code":"LIM","days":10,"hero":"machu-picchu","line":"Lima, Cusco and the train to Machu Picchu.","caption":"Machu Picchu","city":"Lima","zone":"America/Lima","stops":["Lima","Cusco","Machu Picchu"],"leaves":[["2027-05-22",6],["2027-08-14",9]],"walking":"Hard","likes":["Mountains","Ruins","Food"]},{"id":"japan","name":"Japan","hindi":"जापान","price":189000,"single":42000,"months":[3,4,5,10,11],"code":"NRT","days":9,"hero":"fuji","line":"Tokyo at night, a morning under Fuji, then Osaka to eat.","caption":"Mount Fuji","city":"Tokyo","zone":"Asia/Tokyo","stops":["Tokyo","Hakone","Osaka"],"leaves":[["2027-04-03",12],["2027-05-29",5],["2027-10-23",7]],"walking":"Moderate","likes":["Food","Mountains","Old cities"]},{"id":"sri-lanka","name":"Sri Lanka","hindi":"श्रीलंका","price":68000,"single":14000,"months":[12,1,2,3,4],"code":"CMB","days":7,"hero":"sigiriya","line":"A rock fortress, a hill city and the sea at Colombo.","caption":"The rock at Sigiriya","city":"Sigiriya","zone":"Asia/Colombo","stops":["Sigiriya","Kandy","Colombo"],"leaves":[["2027-01-16",9],["2027-02-27",4],["2027-12-04",2]],"walking":"Moderate","likes":["Ruins","Mountains","Sea"]},{"id":"indonesia","name":"Indonesia","hindi":"इंडोनेशिया","price":86000,"single":17000,"months":[4,5,6,7,8,9],"code":"YIA","days":8,"hero":"borobudur","line":"Sunrise at Borobudur, then Bali from the lakes to the beach.","caption":"Borobudur, near Yogyakarta","city":"Yogyakarta","zone":"Asia/Jakarta","stops":["Yogyakarta","Bedugul","Sanur"],"leaves":[["2027-05-08",8],["2027-07-10",11],["2027-08-28",3]],"walking":"Easy","likes":["Sea","Ruins","Food"]},{"id":"greece","name":"Greece","hindi":"ग्रीस","price":168000,"single":39000,"months":[4,5,6,9,10],"code":"ATH","days":8,"hero":"meteora","line":"Athens, the monasteries of Meteora and a ferry to Santorini.","caption":"The rocks of Meteora","city":"Athens","zone":"Europe/Athens","stops":["Athens","Meteora","Santorini"],"leaves":[["2027-05-01",7],["2027-06-12",10],["2027-09-18",4]],"walking":"Moderate","likes":["Ruins","Sea","Old cities"]}]</script>
 </body>
 </html>

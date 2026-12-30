@@ -2,752 +2,508 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
 const trips = JSON.parse($("#trip-data").textContent);
+const tripOf = (id) => trips.find((trip) => trip.id === id);
 const months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const rupees = (n) => "₹" + n.toLocaleString("en-IN");
 const list = (names) => names.length < 2 ? names.join("") : names.slice(0, -1).join(", ") + " and " + names.at(-1);
+const niceDate = (date) => new Date(date + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+const today = new Date().toISOString().slice(0, 10);
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const root = document.documentElement;
+const store = {
+  get(key, or) { try { return JSON.parse(localStorage.getItem(key)) ?? or; } catch { return or; } },
+  set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage can be blocked */ } },
+};
+const upcoming = (trip) => trip.leaves.filter(([date]) => date >= today);
 
-// 1. Opening: pick a trip, and the big word asks "where to?" the way they would there. globe.js turns the globe.
+// The opening photo can melt into the next one. melt.js draws it, away from the page, when the device can.
+function meltingPhoto(views, image, name) {
+  if (!window.Worker || !HTMLCanvasElement.prototype.transferControlToOffscreen) return Promise.resolve(null);
+  const canvas = document.createElement("canvas");
+  canvas.className = "melt";
+  canvas.setAttribute("aria-hidden", "true");
+  const urls = (picture, id) => [picture.currentSrc || picture.src, new URL(`photos/depth/${id}.webp`, location).href];
+  const box = () => ({ width: views.clientWidth, height: views.clientHeight, sharp: Math.min(devicePixelRatio, 1.5) });
+  return new Promise((resolve) => {
+    const worker = new Worker("melt.js"), surface = canvas.transferControlToOffscreen();
+    let done = null;
+    const photo = {
+      works: true,
+      show() { views.append(canvas); worker.postMessage({ box: box() }); },
+      look(x, y) { worker.postMessage({ look: [x, y] }); },
+      hurry() { worker.postMessage({ hurry: true }); },
+      melt(picture, id, side) { return new Promise((over) => { done = over; worker.postMessage({ melt: urls(picture, id), side }); }); },
+      stop() { photo.works = false; canvas.remove(); worker.terminate(); done?.(); resolve(null); },
+    };
+    worker.onerror = photo.stop;
+    worker.onmessage = ({ data }) => { if (data === "ready") resolve(photo); else if (data === "done") done?.(); else photo.stop(); };
+    addEventListener("resize", () => worker.postMessage({ box: box() }));
+    worker.postMessage({ canvas: surface, photo: urls(image, name), box: box() }, [surface]);
+  });
+}
+
+// 1. Opening: Kidhar? asks, and the country you pick answers. Its photo melts in from the side you moved to.
 const hero = $("[data-hero]");
 if (hero) {
-  const link = $("[data-hero-link]");
-  const picks = $$("[data-pick]");
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const word = $("[data-word]");
-  let layer = $(".layer", word);
-  let widths = [], base = 100;
+  const strip = $("[data-roll] ol"), views = $("[data-views]"), picks = $$("[data-pick]");
+  let shown = trips[0].id, turning = null, swipe = 0, now = 0;
 
-  // The word is written twice in the same place: a clear photo below, and frosted glass on top.
-  // Stretch the letters until the word is exactly as wide as the page. Then remember each letter's place.
-  const NARROW = 68; // any narrower and the letters run into each other
-  const fit = () => {
-    const room = word.clientWidth;
-    layer.style.fontSize = "";
-    let low = NARROW, high = 150;
-    for (let i = 0; i < 9; i++) {
-      base = (low + high) / 2;
-      layer.style.fontStretch = base + "%";
-      layer.scrollWidth > room ? high = base : low = base;
-    }
-    base = low;
-    layer.style.fontStretch = base + "%";
-    if (layer.scrollWidth > room + 1) layer.style.fontSize = `${room / layer.scrollWidth}em`;
-    layer.querySelectorAll("i").forEach((letter) => { letter.style.fontStretch = ""; });
-    const [clear, frosted] = [...layer.children].map((copy) => [...copy.children]);
-    widths = clear.map((letter, i) => ({ letter, twin: frosted?.[i], wide: letter.offsetWidth, middle: letter.offsetLeft + letter.offsetWidth / 2, now: base }));
-  };
-  // Freeze the word over: ask glass.js for a frosted copy of its photo, then fade that in.
-  const freeze = async () => {
-    const mine = layer;
-    if (!window.frost) return;
-    try {
-      const picture = await frost(mine.dataset.photo, mine.offsetWidth, mine.offsetHeight, document.documentElement.dataset.theme === "light");
-      const top = mine.children[1];
-      top.style.backgroundImage = `url(${picture})`;
-      top.classList.add("on");
-    } catch { /* the clear photo stays */ }
-  };
-  const copyOf = (text) => {
-    const copy = document.createElement("span");
-    copy.append(...[...text].map((c) => {
-      const letter = document.createElement("i");
-      if (c === "Đ") letter.className = "big-d";
-      if (c === "đ") letter.className = "small-d";
-      letter.textContent = { "Đ": "D", "đ": "d", " ": "\u00a0" }[c] ?? c;
-      const bar = document.createElement("u");
-      bar.textContent = "-";
-      if (c === "Đ") letter.prepend(bar);
-      if (c === "đ") letter.append(bar);
-      return letter;
-    }));
-    return copy;
-  };
-  const say = (text, photo, back) => {
-    const old = layer;
-    layer = document.createElement("span");
-    layer.className = "layer";
-    layer.setAttribute("aria-hidden", "true");
-    layer.dataset.photo = photo;
-    const clear = copyOf(text), frosted = copyOf(text);
-    clear.style.backgroundImage = `var(--shade), url(${photo})`;
-    frosted.className = "frost";
-    layer.append(clear, frosted);
-    word.append(layer);
-    word.setAttribute("aria-label", text);
-    fit();
-    freeze();
-    if (calm) return $$(".layer", word).forEach((l) => l !== layer && l.remove());
-    // The new word wipes in from the side you moved to, and the old one leaves on the other side.
-    const sweep = { duration: 580, easing: "cubic-bezier(.55, 0, .2, 1)", fill: "both" };
-    const open = "inset(-20% -5% -20% -5%)", left = "inset(-20% 105% -20% -5%)", right = "inset(-20% -5% -20% 105%)";
-    layer.animate({ clipPath: [back ? left : right, open], translate: [back ? "-6% 0" : "6% 0", "0 0"] }, sweep).finished.then((a) => a.cancel());
-    old.animate({ clipPath: [open, back ? right : left], translate: ["0 0", back ? "6% 0" : "-6% 0"] }, sweep).finished.then(() => old.remove());
-    // Its letters start uneven, then spring to their proper widths one after another.
-    if (scrollY < 60) {
-      widths.forEach((w, i) => { w.now = base * (i % 2 ? 0.72 : 1.3); });
-      mouseX = null;
-      if (!moving) { moving = true; requestAnimationFrame(stretch); }
-    }
-  };
-
-  // Letters near the mouse get wider, and the others make room.
-  let mouseX = null, moving = false;
-  const stretch = () => {
-    const reach = innerWidth * 0.16;
-    const want = widths.map((w) => base * (mouseX === null ? 1 : 1 + 0.75 * Math.exp(-(((w.middle - mouseX) / reach) ** 2))));
-    const fair = widths.reduce((sum, w) => sum + w.wide * base, 0) / widths.reduce((sum, w, i) => sum + w.wide * want[i], 0);
-    let still = true;
-    widths.forEach((w, i) => {
-      const goal = Math.max(50, Math.min(150, want[i] * fair));
-      const step = (goal - w.now) * 0.14;
-      if (Math.abs(step) > 0.04) still = false;
-      w.now = Math.abs(step) > 0.04 ? w.now + step : goal;
-      w.letter.style.fontStretch = w.now + "%";
-      if (w.twin) w.twin.style.fontStretch = w.now + "%";
-    });
-    moving = !still;
-    if (moving) requestAnimationFrame(stretch);
-  };
-  const nudge = (x) => { mouseX = x; if (!moving && widths.length) { moving = true; requestAnimationFrame(stretch); } };
-  if (!calm) {
-    // The mouse also wipes the frost clear, and it freezes over again behind you.
-    let cold = 0;
-    const refreeze = () => { clearTimeout(cold); cold = setTimeout(() => word.classList.remove("melting"), 2000); };
-    hero.addEventListener("pointermove", (event) => {
-      if (event.pointerType !== "mouse") return;
-      const box = word.getBoundingClientRect();
-      const x = event.clientX - box.left, y = event.clientY - box.top;
-      const near = y > -20 && y < box.height + 40;
-      nudge(near ? x : null);
-      word.classList.toggle("wiped", near);
-      if (near) { clearTimeout(cold); word.classList.add("melting"); } else refreeze();
-      if (near) { word.style.setProperty("--x", `${x}px`); word.style.setProperty("--y", `${y}px`); }
-    });
-    hero.addEventListener("pointerleave", () => { nudge(null); word.classList.remove("wiped"); refreeze(); });
-  }
-  document.fonts.load('750 40px "Anybody"').finally(() => { fit(); freeze(); });
-  document.addEventListener("themechange", freeze);
-  let lastWidth = innerWidth;
-  addEventListener("resize", () => { if (innerWidth !== lastWidth) { lastWidth = innerWidth; fit(); freeze(); } });
-
-  // New text settles in with a short fade, so you notice that it changed.
-  const settle = (element, text) => {
-    element.textContent = text;
-    if (!calm) element.animate({ opacity: [0, 1], translate: ["0 .35rem", "0 0"] }, { duration: 420, easing: "cubic-bezier(.16, 1, .3, 1)" });
-  };
-  const picker = $(".picker");
-  let here = 0; // which country is open, so the word can wipe in from the side you moved to
-
-  const choose = (button) => {
-    picks.forEach((b) => b.setAttribute("aria-pressed", b === button));
-    $$("[data-for]", hero).forEach((photo) => {
-      const chosen = photo.dataset.for === button.dataset.pick;
-      if (chosen) photo.loading = "eager";
-      photo.classList.toggle("on", chosen);
-    });
-    link.href = `trips/${button.dataset.pick}.html`;
-    settle(link, `See the ${button.dataset.name} trip`);
-    const to = picks.indexOf(button);
-    const calculator = $("#price-trip");
-    if (calculator && !calculator.dataset.edited) {
-      calculator.value = button.dataset.pick;
-      calculator.dispatchEvent(new Event("change"));
-    }
-    say(button.dataset.say, button.dataset.photo, to < here);
-    here = to;
-    // The real time right now in that place.
-    const time = new Intl.DateTimeFormat("en-IN", { timeZone: button.dataset.zone, hour: "numeric", minute: "2-digit" }).format(new Date());
-    settle($("[data-clock]"), `“Where to?” in ${button.dataset.name} · ${time} local time`);
-    document.dispatchEvent(new CustomEvent("trippick", { detail: picks.indexOf(button) }));
-  };
-
-  // Until you touch something, the page shows you round the five trips once.
-  let tour = 0, start = 0;
-  const stop = () => { clearTimeout(start); clearInterval(tour); picker.classList.remove("touring"); };
-  picks.forEach((button) => button.addEventListener("click", () => { stop(); choose(button); }));
-  picker.addEventListener("pointerenter", () => { clearTimeout(start); stop(); }); // your mouse takes over from the tour
-  const shift = step => {
-    stop();
-    choose(picks[(here + step + picks.length) % picks.length]);
-  };
-  $$("[data-shift]").forEach(b => b.addEventListener("click", () => shift(+b.dataset.shift)));
-  let origin;
-  picker.addEventListener("touchstart", e => { origin = e.touches[0]; }, { passive: true });
-  picker.addEventListener("touchend", e => {
-    if (!origin || e.touches.length) return;
-    const dx = e.changedTouches[0].clientX - origin.clientX;
-    const dy = e.changedTouches[0].clientY - origin.clientY;
-    origin = null;
-    if (Math.abs(dx) > Math.max(45, Math.abs(dy) * 1.5)) shift(dx < 0 ? 1 : -1);
-  }, { passive: true });
-  // Left and right arrow keys move between the countries.
-  picker.addEventListener("keydown", (event) => {
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
-    const now = picks.indexOf(document.activeElement);
-    if (!step || now < 0) return;
-    event.preventDefault();
-    const button = picks[(now + step + picks.length) % picks.length];
-    button.focus();
-    button.click();
-  });
-  if (!calm) {
-    let next = 1;
-    start = setTimeout(() => {
-      const show = () => {
-        if (document.hidden || scrollY > 60) return; // wait while you read further down
-        if (next === picks.length) return stop();
-        choose(picks[next++]);
-      };
-      choose(picks[0]);
-      picker.classList.add("touring");
-      tour = setInterval(show, 4200);
-    }, 2600);
-    ["pointerdown", "keydown", "focusin"].forEach((name) => hero.addEventListener(name, () => { clearTimeout(start); stop(); }));
-  }
-}
-
-// The balloons drift only while you can see them, and climb as you scroll.
-const scene = $("[data-scene]");
-if (scene) {
-  new IntersectionObserver(([entry]) => scene.classList.toggle("awake", entry.isIntersecting)).observe(scene);
-}
-
-// Only animate the pointer label while it is catching up with the mouse.
-const wide = matchMedia("(min-width: 861px) and (hover: hover) and (prefers-reduced-motion: no-preference)");
-if ($("[data-trips]") && wide.matches) {
-  const label = document.createElement("div");
-  label.className = "follow";
-  label.setAttribute("aria-hidden", "true");
-  label.textContent = "See the plan";
-  document.body.append(label);
-  let x = 0, y = 0, toX = 0, toY = 0, pending = false;
-  const loop = () => {
-    x += (toX - x) * .23;
-    y += (toY - y) * .23;
-    label.style.translate = `${x}px ${y}px`;
-    pending = Math.hypot(toX - x, toY - y) > .4;
-    if (pending) requestAnimationFrame(loop);
-  };
-  addEventListener("pointermove", event => {
-    const over = event.pointerType === "mouse" && !!event.target.closest?.(".trip a");
-    if (over) {
-      toX = event.clientX; toY = event.clientY;
-      if (!label.classList.contains("on")) { x = toX; y = toY; }
-      if (!pending) { pending = true; requestAnimationFrame(loop); }
-    }
-    label.classList.toggle("on", over);
-  }, { passive: true });
-  addEventListener("scroll", () => label.classList.remove("on"), { passive: true });
-}
-
-// The trips slide sideways as you scroll. With the Tab key, scroll to the trip you land on.
-const rail = $("[data-trips]");
-if (rail) {
-  $$(".trip .outline polyline", rail).forEach(line => line.style.setProperty("--length", line.getTotalLength() + 1));
-  const track = $(".trips-track", rail);
-  // Warm the next photos one at a time while the balloon scene is in view.
-  const warm = new IntersectionObserver(([entry]) => {
-    if (!entry.isIntersecting) return;
-    warm.disconnect();
-    if (navigator.connection?.saveData) return;
-    (async () => {
-      for (const image of $$(".trip-photo img", rail)) {
-        image.loading = "eager";
-        try { await image.decode(); } catch { /* A missing photo should not stop the rest. */ }
-      }
-    })();
-  }, { rootMargin: "100% 0px" });
-  warm.observe(rail);
-  rail.addEventListener("focusin", (event) => {
-    const card = event.target.closest(".trip");
-    if (!card || !event.target.matches(":focus-visible") || getComputedStyle(track).animationName === "none") return;
-    track.parentElement.scrollLeft = 0;
-    const part = Math.min(1, (card.offsetLeft - innerWidth * .12) / (track.scrollWidth - innerWidth));
-    scrollTo({ top: rail.offsetTop + part * (rail.offsetHeight - innerHeight), behavior: "instant" });
-  });
-}
-
-// 2. Dates: picking a month lights up the trips that run then.
-const year = $("[data-year]");
-if (year) {
-  const showMonth = (month) => {
-    $$("[data-month]", year).forEach((b) => b.setAttribute("aria-pressed", +b.dataset.month === month));
-    const open = $$(".year-row", year).filter((row) => {
-      const runs = row.dataset.months.split(" ").includes(String(month));
-      row.classList.toggle("off", !runs);
-      $$("i", row).forEach((cell, i) => cell.classList.toggle("now", runs && i + 1 === month));
-      return runs;
-    }).map((row) => row.dataset.name);
-    $$(".world g[data-name]").forEach((g) => g.classList.toggle("off", !open.includes(g.dataset.name)));
-    const available = $("[data-available]");
-    available.hidden = false;
-    $$("[data-option]", available).forEach(a => a.hidden = !open.includes(a.dataset.option));
-    const askMonth = $("[data-ask-month]");
-    askMonth.hidden = false;
-    askMonth.href = `ask.html?month=${month}`;
-    askMonth.textContent = `Ask about ${months[month - 1]}`;
-    $("[data-answer]").textContent = `In ${months[month - 1]} you can go to ${list(open)}.`;
-  };
-  year.addEventListener("click", (event) => {
-    const button = event.target.closest("[data-month]");
-    if (button) showMonth(+button.dataset.month);
-  });
-}
-
-// Only animate the map lines when their map enters the viewport.
-const mapsInView = new IntersectionObserver(entries => {
-  for (const entry of entries) entry.target.classList.toggle("in-view", entry.isIntersecting);
-});
-$$(".world, .route").forEach(map => mapsInView.observe(map));
-
-// 3. Day plan: the day nearest the middle of the screen moves the marker and swaps the photo.
-$$("[data-days]").forEach((section) => {
-  const items = $$("li[data-stop]", section);
-  const marker = $(".marker", section);
-  const caption = $("figcaption", section);
-  const links = $$(".day-track a", section);
-  const track = $(".day-track", section);
-  let active = -1;
-  const show = (index) => {
-    if (active === index) return;
-    if (active >= 0) links[active].removeAttribute("aria-current");
-    active = index;
-    links[index].setAttribute("aria-current", "step");
-    track.style.setProperty("--day", index);
-    const item = items[index];
-    items.forEach((other) => other.classList.toggle("now", other === item));
-    const stop = $(`g[data-stop="${item.dataset.stop}"]`, section);
-    $$("g[data-stop]", section).forEach((g) => g.classList.toggle("now", g === stop));
-    $$("[data-days] .days-photo img").filter((p) => section.contains(p)).forEach((p) => p.classList.toggle("on", p.dataset.photo === item.dataset.photo));
-    caption.textContent = item.dataset.caption;
-  };
-  // Between two days the marker travels along the line, in step with your scrolling.
-  const spot = (item) => {
-    const { x, y } = $(`g[data-stop="${item.dataset.stop}"]`, section).dataset;
-    return [+x, +y];
-  };
-  const points = items.map(spot);
-  let tops = [], lastPosition = "";
-  const measure = () => {
-    tops = items.map(item => item.getBoundingClientRect().top + scrollY);
-    travel();
-  };
-  const travel = () => {
-    const middle = scrollY + innerHeight * (innerWidth <= 860 ? .58 : .5);
-    const i = Math.max(0, tops.findLastIndex((top) => top <= middle));
-    show(i);
-    const [x1, y1] = points[i];
-    const [x2, y2] = points[i + 1] ?? points[i];
-    const gone = i + 1 < items.length ? Math.min(1, Math.max(0, (middle - tops[i]) / (tops[i + 1] - tops[i]))) : 0;
-    // Stay at the stop while reading, then ease into the next one.
-    const t = Math.max(0, (gone - .5) * 2);
-    const mix = t * t * (3 - 2 * t);
-    const position = `translate(${x1 + (x2 - x1) * mix}px, ${y1 + (y2 - y1) * mix}px)`;
-    if (position !== lastPosition) marker.style.transform = lastPosition = position;
-  };
-  let waiting = false, visible = false;
-  new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
-    if (visible) measure();
-  }).observe(section);
-  addEventListener("scroll", () => {
-    if (!visible || waiting) return;
-    waiting = true;
-    requestAnimationFrame(() => { waiting = false; travel(); });
-  }, { passive: true });
-  const sizes = new ResizeObserver(measure);
-  [document.body, section, ...items].forEach(item => sizes.observe(item));
-  addEventListener("resize", measure);
-  addEventListener("load", measure);
-  measure();
-});
-
-// 4. Prices: the van fills up and the total follows.
-// Two people share a room. An odd traveller out pays for their own.
-const priceFor = (trip, people, ownRooms) => {
-  const singles = ownRooms ? people : people % 2;
-  return { singles, total: people * trip.price + singles * trip.single };
-};
-const roomSummary = (people, singles) => {
-  const pairs = (people - singles) / 2;
-  return [pairs && pairs + " shared", singles && singles + " single"].filter(Boolean).join(" + ")
-    + (pairs + singles === 1 ? " room" : " rooms");
-};
-const showPostcard = (container, trip) => {
-  const card = $("[data-postcard]", container);
-  if (card.dataset.id === trip.id) return;
-  card.dataset.id = trip.id;
-  $$("img", card).forEach(img => img.classList.toggle("on", img.dataset.view === trip.id));
-  $("span", card).textContent = trip.route;
-};
-const prices = $("[data-prices]");
-if (prices) {
-  const seats = $$(".seat", prices);
-  const count = $("[data-count]", prices);
-  const select = $("#price-trip");
-  const requested = new URLSearchParams(location.search).get("trip");
-  if (trips.some(t => t.id === requested)) select.value = requested;
-  const ownRoom = $("[data-own-room]", prices);
-  let people = 2;
-  // The total counts up or down to its new value.
-  let shown = 0, goal = 0;
-  const countTo = (total) => {
-    goal = total;
-    if (!shown || matchMedia("(prefers-reduced-motion: reduce)").matches) shown = goal;
-    const label = $("[data-total]", prices);
-    if (shown === total) { label.textContent = rupees(total); return; }
-    const from = shown, start = performance.now();
-    const frame = (now) => {
-      if (goal !== total) return; // a newer choice has taken over
-      const done = Math.min(1, Math.max(0, (now - start) / 450));
-      shown = Math.round(from + (goal - from) * (1 - (1 - done) ** 3));
-      label.textContent = rupees(shown);
-      if (done < 1) requestAnimationFrame(frame);
+  const rollTo = (row, time = 900) => {
+    cancelAnimationFrame(turning);
+    const from = now, start = performance.now();
+    const set = (y) => { now = y; strip.style.setProperty("--at", y); };
+    if (calm) return set(row);
+    const ease = (t) => 1 - (1 - t) ** 4;
+    const step = (time0) => {
+      const t = Math.min(1, Math.max(0, (time0 - start) / time));
+      set(t < 1 ? from + (row - from) * ease(t) : row);
+      if (t < 1) turning = requestAnimationFrame(step);
     };
-    frame(start);
+    turning = requestAnimationFrame(step);
   };
+
+  // The melting gets ready once the page has settled. A pick before that uses a plain slide.
+  let photo = null, busy = null, onScreen = shown;
+  const wake = async () => {
+    // Only start while the photo on screen is the chosen one, or the old photo would cover the new one.
+    if (onScreen !== shown) return setTimeout(wake, 1000);
+    const id = shown, made = await meltingPhoto(views, $("img", views), tripOf(id).hero);
+    if (!made) return;
+    if (id === shown && id === onScreen) { made.show(); photo = made; } else { made.stop(); setTimeout(wake, 1000); }
+  };
+  if (!calm) addEventListener("load", () => setTimeout(() => (window.requestIdleCallback ?? setTimeout)(wake), 600));
+  if (!calm && matchMedia("(hover: hover)").matches) {
+    const words = $(".hero-words");
+    hero.addEventListener("pointermove", (event) => {
+      const x = event.clientX / innerWidth * 2 - 1, y = event.clientY / innerHeight * 2 - 1;
+      words.style.translate = `${(-x * 7).toFixed(1)}px ${(-y * 4).toFixed(1)}px`;
+      photo?.look(x, y);
+    });
+  }
+
+  const slide = async (trip, side) => {
+    const mine = ++swipe;
+    const image = new Image();
+    image.sizes = $("img", views).sizes;
+    image.srcset = `photos/${trip.hero}-900.webp 900w, photos/${trip.hero}.webp 1920w`;
+    image.src = `photos/${trip.hero}.webp`;
+    image.alt = trip.caption;
+    image.draggable = false;
+    try { await image.decode(); } catch { /* show it anyway */ }
+    if (busy) { photo.hurry(); await busy; }
+    if (mine !== swipe) return;
+    const view = document.createElement("div");
+    view.className = "view";
+    view.append(image);
+    const old = $$(".view", views);
+    views.prepend(view);
+    const clear = () => { old.forEach((other) => other.remove()); if (mine === swipe) onScreen = trip.id; };
+    if (calm) return clear();
+    if (photo?.works) {
+      clear();
+      busy = photo.melt(image, trip.hero, side);
+      await busy;
+      busy = null;
+      return;
+    }
+    const move = { duration: 950, easing: "cubic-bezier(.7, 0, .15, 1)" };
+    old.forEach((other) => other.animate({ transform: ["none", `translateX(${-12 * side}%)`] }, { ...move, fill: "forwards" }));
+    image.animate({ transform: [`translateX(${28 * side}%) scale(1.08)`, "none"] }, move);
+    view.animate({ clipPath: [side > 0 ? "inset(0 0 0 100%)" : "inset(0 100% 0 0)", "inset(0)"] }, move).finished.then(clear).catch(() => {});
+  };
+
+  const pick = (id, side) => {
+    if (id === shown) return;
+    const trip = tripOf(id), index = trips.indexOf(trip);
+    side ??= index > trips.findIndex((t) => t.id === shown) ? 1 : -1;
+    shown = id;
+    rollTo(index);
+    picks.forEach((button) => button.setAttribute("aria-pressed", button.dataset.pick === id));
+    $("[data-line]").textContent = trip.line;
+    $("[data-days]").textContent = `${trip.days} days`;
+    $("[data-price]").textContent = rupees(trip.price);
+    const link = $("[data-hero-link]");
+    link.href = `trips/${id}.html`;
+    $("[data-hero-contact]").href = `ask.html?trip=${id}`;
+    slide(trip, side);
+  };
+  const move = (by) => pick(trips[(trips.findIndex((t) => t.id === shown) + by + trips.length) % trips.length].id, by);
+
+  picks.forEach((button) => button.addEventListener("click", () => pick(button.dataset.pick)));
+  // Swipe or drag the photo to go to the next country.
+  let from = null;
+  views.addEventListener("pointerdown", (event) => { from = event.clientX; views.setPointerCapture(event.pointerId); });
+  views.addEventListener("pointerup", (event) => { if (from === null) return; const gone = event.clientX - from; from = null; if (Math.abs(gone) > 40) move(gone < 0 ? 1 : -1); });
+  views.addEventListener("pointercancel", () => { from = null; });
+  views.addEventListener("dragstart", (event) => event.preventDefault());
+
+}
+
+// 2. All the trips: one photo strip is open at a time. Hover, focus or tap opens another.
+const strip = $("[data-strip]");
+if (strip) {
+  const bays = $$(".bay", strip);
+  const open = (bay) => bays.forEach((other) => other.classList.toggle("open", other === bay));
+  bays.forEach((bay) => {
+    let shut = false;
+    bay.addEventListener("pointerenter", (event) => { if (event.pointerType === "mouse") open(bay); });
+    bay.addEventListener("focusin", () => open(bay));
+    // The first tap opens a strip, the next one goes to the trip.
+    bay.addEventListener("pointerdown", (event) => { shut = event.pointerType !== "mouse" && !bay.classList.contains("open"); });
+    bay.addEventListener("click", (event) => { if (shut) { event.preventDefault(); open(bay); } shut = false; });
+  });
+}
+
+// The suitcase lifts apart as you scroll, holds, then shuts again.
+const suitcase = $("[data-case]");
+if (suitcase && !calm) {
+  const stage = $("[data-stage]");
+  let queued = false;
+  suitcase.classList.add("live");
+  const smooth = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+  const draw = () => {
+    queued = false;
+    const box = suitcase.getBoundingClientRect(), room = box.height - innerHeight;
+    if (box.top > innerHeight || box.bottom < 0) return;
+    const at = -box.top / room;
+    stage.style.setProperty("--p", (smooth(at / .45) - smooth((at - .82) / .18)).toFixed(4));
+  };
+  const ask = () => { if (!queued) { queued = true; requestAnimationFrame(draw); } };
+  addEventListener("scroll", ask, { passive: true });
+  addEventListener("resize", ask);
+  stage.style.setProperty("--p", 0);
+  draw();
+}
+
+// 3. Departures: past dates go away, and the Dates page can filter the rest.
+$$("[data-board]").forEach((board) => {
+  $$("[data-date]", board).forEach((row) => { if (row.dataset.date < today) row.remove(); });
+  $$("[data-date]", board).slice(+board.dataset.limit || 99).forEach((row) => row.remove());
+});
+const finder = $("[data-finder]");
+if (finder) {
+  const answer = $("[data-answer]"), budget = $("#budget"), rows = $$("[data-date]", finder), more = $("[data-more-dates]");
+  let month = 0, all = false;
   const update = () => {
-    const trip = trips.find((t) => t.id === select.value);
-    const { singles, total } = priceFor(trip, people, ownRoom.checked);
-    showPostcard(prices, trip);
-    count.textContent = people;
-    seats.forEach((seat, i) => seat.classList.toggle("taken", i < people));
-    countTo(total);
-    $("[data-sum]", prices).setAttribute("aria-label", "Total " + rupees(total));
-    // The choice travels to the enquiry page in the link, like ask.html?trip=peru&people=5
-    $("[data-take-seats]", prices).href = `ask.html?trip=${trip.id}&people=${people}${ownRoom.checked ? "&own=1" : ""}`;
-    $("[data-sum]", prices).textContent = `${people} × ${rupees(trip.price)}` + (singles ? ` + ${singles} own room${singles > 1 ? "s" : ""} at ${rupees(trip.single)}` : "");
-    $("[data-step='-1']", prices).disabled = people === 1;
-    $("[data-step='1']", prices).disabled = people === 12;
+    const wants = $$("[data-like][aria-pressed=true]", finder).map((b) => b.dataset.like);
+    const most = +budget.value;
+    $("[data-budget]").textContent = most >= +budget.max ? "Any price" : rupees(most);
+    const names = new Set();
+    let count = 0;
+    rows.forEach((row) => {
+      const trip = tripOf(row.dataset.trip);
+      const fits = (!month || +row.dataset.date.slice(5, 7) === month) && trip.price <= most && wants.every((w) => trip.likes.includes(w));
+      row.hidden = !fits || (!all && count >= 6);
+      if (fits) { count++; names.add(trip.name); }
+    });
+    more.hidden = all || count <= 6;
+    more.textContent = `Show all ${count} dates`;
+    answer.textContent = count === rows.length ? "The next few dates. Pick a month to see more." : count ? `${count} ${count === 1 ? "date" : "dates"}: ${list([...names])}.` : "Nothing fits all of that. Try another month or fewer likes.";
   };
-  $$("[data-step]", prices).forEach((b) => b.addEventListener("click", () => {
-    people = Math.min(12, Math.max(1, people + Number(b.dataset.step)));
+  $$("[data-month]", finder).forEach((button) => button.addEventListener("click", () => {
+    month = month === +button.dataset.month ? 0 : +button.dataset.month;
+    $$("[data-month]", finder).forEach((b) => b.setAttribute("aria-pressed", +b.dataset.month === month));
     update();
   }));
-  // Clicking a seat fills the van up to that seat.
-  seats.forEach((seat, i) => seat.addEventListener("click", () => { people = i + 1; update(); }));
-  select.addEventListener("change", event => {
-    if (event.isTrusted) select.dataset.edited = "true";
+  $$("[data-like]", finder).forEach((button) => button.addEventListener("click", () => { button.setAttribute("aria-pressed", button.getAttribute("aria-pressed") !== "true"); update(); }));
+  budget.addEventListener("input", update);
+  more.addEventListener("click", () => {
+    const next = rows.filter((row) => !row.hidden).length;
+    all = true;
     update();
+    rows.filter((row) => !row.hidden)[next].querySelector("a").focus({ preventScroll: true });
   });
-  ownRoom.addEventListener("change", update);
   update();
 }
+// A calendar file for one departure, made on this device.
+$$("[data-calendar]").forEach((button) => button.addEventListener("click", () => {
+  const trip = tripOf(document.body.dataset.tripPage), start = button.dataset.calendar;
+  const end = new Date(start + "T00:00:00Z");
+  end.setUTCDate(end.getUTCDate() + trip.days);
+  const plain = (date) => date.replaceAll("-", "");
+  const file = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Kidhar sample//EN", "BEGIN:VEVENT", `UID:${trip.id}-${start}@kidhar.sample`, `DTSTAMP:${plain(today)}T000000Z`, `DTSTART;VALUE=DATE:${plain(start)}`, `DTEND;VALUE=DATE:${plain(end.toISOString().slice(0, 10))}`, `SUMMARY:${trip.name} with Kidhar (sample trip)`, "END:VEVENT", "END:VCALENDAR"].join("\r\n");
+  const link = document.createElement("a");
+  link.href = URL.createObjectURL(new Blob([file], { type: "text/calendar" }));
+  link.download = `kidhar-${trip.id}.ics`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  button.textContent = "Added";
+}));
 
-// 5. Enquiry page: check the answers, then show them back.
+// 4. The ticket: punches the month and the seats, and shows the fare.
+const fareFor = (trip, people, own) => people * trip.price + (own ? people : people % 2) * trip.single;
+const ticket = $("[data-ticket]");
+// The dates that still have seats in one month.
+const leavingIn = (trip, month) => upcoming(trip).filter(([date, taken]) => +date.slice(5, 7) === month && taken < 12).map(([date]) => date);
+// Press a month on the ticket to choose that date. Press again for the next date in it, or to clear it if the menu allows.
+function monthsPick(tripBox, dateBox) {
+  $$("[data-t=months] button").forEach((box, i) => box.addEventListener("click", () => {
+    const days = leavingIn(tripOf(tripBox.value), i + 1), at = days.indexOf(dateBox.value);
+    dateBox.value = days[at + 1] ?? (dateBox.options[0].value === "" ? "" : days[0]);
+    dateBox.dispatchEvent(new Event("change", { bubbles: true }));
+  }));
+}
+function punch(trip, date, seats, fare, name) {
+  if (!ticket) return;
+  $("[data-t=code]").textContent = trip.code;
+  $("[data-t=name]").textContent = name || trip.name;
+  $("[data-t=date]").textContent = date ? niceDate(date) : "Date open";
+  $("[data-t=fare]").textContent = fare ? rupees(fare) : "";
+  const month = date ? +date.slice(5, 7) : 0;
+  $$("[data-t=months] button").forEach((box, i) => {
+    const days = leavingIn(trip, i + 1), on = i + 1 === month;
+    box.disabled = !days.length;
+    box.classList.toggle("on", on);
+    box.setAttribute("aria-pressed", on);
+    box.setAttribute("aria-label", `${box.textContent}${on ? `, leaves ${niceDate(date)}` : days.length ? `, leaves ${niceDate(days[0])}` : ", no trip"}`);
+  });
+  $$("[data-t=seats] i").forEach((box, i) => box.classList.toggle("on", seats.includes(i + 1)));
+}
+// Other people's seats on a departure. Made up, but the same every time.
+const takenOn = (trip, date) => {
+  const count = trip.leaves.find(([d]) => d === date)?.[1] ?? 0;
+  const order = [1, 3, 2, 6, 11, 4, 9, 12, 5, 8, 10, 7];
+  return order.slice(0, count);
+};
+const dateOptions = (trip, open) => (open ? '<option value="">Not sure yet</option>' : "") + upcoming(trip).map(([date, taken]) => `<option value="${date}"${taken === 12 ? " disabled" : ""}>${niceDate(date)}${taken === 12 ? ", full" : ""}</option>`).join("");
+
+// 5. Prices: pick real seats, and the total follows.
+const prices = $("[data-prices]");
+if (prices) {
+  const tripBox = $("#price-trip"), dateBox = $("#price-date"), own = $("[data-own-room]"), seats = $$("[data-seat]"), steps = $$("[data-step]");
+  const wanted = new URLSearchParams(location.search).get("trip");
+  if (tripOf(wanted)) tripBox.value = wanted;
+  let mine = [], gone = [];
+  // Free seats, with the emptiest rows first, so people who travel together sit together.
+  const free = () => {
+    const open = seats.map((s) => +s.dataset.seat).filter((n) => !gone.includes(n) && !mine.includes(n));
+    const row = (n) => Math.floor((n - 1) / 3);
+    const room = (n) => open.filter((o) => row(o) === row(n)).length + 2 * mine.filter((m) => row(m) === row(n)).length;
+    return open.sort((a, b) => room(b) - room(a) || a - b);
+  };
+  const update = () => {
+    const trip = tripOf(tripBox.value), n = mine.length, extra = own.checked ? n : n % 2;
+    seats.forEach((seat) => {
+      const no = +seat.dataset.seat, taken = gone.includes(no), on = mine.includes(no);
+      seat.classList.toggle("gone", taken); seat.classList.toggle("on", on);
+      seat.setAttribute("aria-checked", on);
+      seat.setAttribute("aria-label", `Seat ${no}${taken ? ", taken" : ""}`);
+      taken ? seat.setAttribute("aria-disabled", "true") : seat.removeAttribute("aria-disabled");
+    });
+    $("[data-count]").textContent = n;
+    steps[0].disabled = n <= 1; steps[1].disabled = !free().length;
+    const total = fareFor(trip, n, own.checked);
+    $("[data-total]").textContent = rupees(total);
+    $("[data-sum]").innerHTML = `<span class="hidden">${rupees(total)}</span> for ${n} ${n === 1 ? "person" : "people"}${extra ? `, with ${extra === 1 ? "one room" : extra + " rooms"} for one` : ", sharing rooms"}.`;
+    punch(trip, dateBox.value, mine, total);
+    const link = new URLSearchParams({ trip: trip.id, people: n, date: dateBox.value });
+    link.set("seats", [...mine].sort((a, b) => a - b).join("-"));
+    if (own.checked) link.set("own", "1");
+    $("[data-take-seats]").href = `ask.html?${link}`;
+  };
+  const board = (n) => { gone = takenOn(tripOf(tripBox.value), dateBox.value); mine = []; for (let i = Math.max(1, n); i > 0 && free().length; i--) mine.push(free()[0]); update(); };
+  const newTrip = () => {
+    dateBox.innerHTML = dateOptions(tripOf(tripBox.value));
+    const roomy = [...dateBox.options].find((o) => 12 - takenOn(tripOf(tripBox.value), o.value).length >= 2 && !o.disabled);
+    if (roomy) roomy.selected = true;
+    board(Math.max(2, mine.length));
+  };
+  const toggle = (seat) => {
+    const no = +seat.dataset.seat;
+    if (gone.includes(no)) return;
+    if (mine.includes(no)) { if (mine.length > 1) mine = mine.filter((m) => m !== no); } else mine.push(no);
+    update();
+  };
+  seats.forEach((seat) => {
+    seat.addEventListener("click", () => toggle(seat));
+    seat.addEventListener("keydown", (event) => { if (event.key === " " || event.key === "Enter") { event.preventDefault(); toggle(seat); } });
+  });
+  steps.forEach((button) => button.addEventListener("click", () => { +button.dataset.step > 0 ? mine.push(free()[0]) : mine.pop(); update(); }));
+  tripBox.addEventListener("change", newTrip);
+  dateBox.addEventListener("change", () => board(mine.length));
+  own.addEventListener("change", update);
+  monthsPick(tripBox, dateBox);
+  newTrip();
+}
+
+// 6. Enquiry page: check the answers, then show them back. Nothing leaves the page.
 const form = $("[data-ask]");
 if (form) {
-  const receipt = $("[data-receipt]");
-  const ticket = $("[data-ticket]");
-  const print = () => {
-    const trip = trips.find((t) => t.id === form.trip.value);
-    const people = Math.max(0, Math.min(12, Math.floor(+form.people.value) || 0));
-    ticket.style.setProperty("--h", trip.hue);
-    const facts = { code: trip.code, name: form.elements.name.value.trim() || "You", month: form.month.selectedOptions[0]?.text ?? "", people: people === 1 ? "1 seat" : `${people} seats` };
-    Object.entries(facts).forEach(([key, value]) => { $(`[data-t="${key}"]`, ticket).textContent = value; });
-    $$("rect", ticket).forEach((seat, i) => seat.classList.toggle("on", i < people));
-  };
-  form.addEventListener("input", print);
-  form.addEventListener("change", print);
-  if (wide.matches) {
-    ticket.addEventListener("pointermove", (event) => {
-      const box = ticket.getBoundingClientRect();
-      ticket.style.setProperty("--ry", `${((event.clientX - box.left) / box.width - 0.5) * 22}deg`);
-      ticket.style.setProperty("--rx", `${(0.5 - (event.clientY - box.top) / box.height) * 18}deg`);
-    });
-    ticket.addEventListener("pointerleave", () => { ticket.style.removeProperty("--rx"); ticket.style.removeProperty("--ry"); });
-  }
-  const estimate = () => {
-    const people = +form.people.value;
-    const trip = trips.find((t) => t.id === form.trip.value);
-    const valid = Number.isInteger(people) && people >= 1 && people <= 12;
-    const label = $("[data-estimate]");
-    if (!valid) { label.textContent = ""; return; }
-    const { singles, total } = priceFor(trip, people, form.own.checked);
-    label.textContent = `Sample price for ${people}: ${rupees(total)} · ${roomSummary(people, singles)}`;
-  };
-  const fillMonths = () => {
-    const trip = trips.find((t) => t.id === form.trip.value);
-    showPostcard(form, trip);
-    const before = form.month.value;
-    form.month.replaceChildren(...trip.months.map((m) => new Option(months[m - 1], m)));
-    const month = [wantedMonth, +before].find((m) => trip.months.includes(m));
-    if (month) form.month.value = month;
-    estimate();
-  };
-  form.trip.addEventListener("change", fillMonths);
-  form.people.addEventListener("input", estimate);
-  form.own.addEventListener("change", estimate);
-  form.month.addEventListener("change", () => { wantedMonth = +form.month.value; });
-
-  // Start with whatever was chosen on the page before.
+  const field = (name) => form.elements[name];
   const link = new URLSearchParams(location.search);
-  let wantedMonth = +link.get("month");
-  const wantedTrip = trips.find((t) => t.id === link.get("trip")) ?? trips.find((t) => t.months.includes(wantedMonth));
-  if (wantedTrip) form.trip.value = wantedTrip.id;
-  if (+link.get("people") >= 1 && +link.get("people") <= 12) form.people.value = +link.get("people");
-  form.own.checked = link.get("own") === "1";
-  fillMonths();
-  print();
+  if (tripOf(link.get("trip"))) field("trip").value = link.get("trip");
+  const fill = () => { field("date").innerHTML = dateOptions(tripOf(field("trip").value), true); };
+  fill();
+  if ([...field("date").options].some((o) => o.value === link.get("date") && !o.disabled)) field("date").value = link.get("date");
+  const room = () => 12 - (field("date").value ? takenOn(tripOf(field("trip").value), field("date").value).length : 0);
+  const asked = Number(link.get("people"));
+  if (Number.isInteger(asked) && asked >= 1 && asked <= room()) field("people").value = asked;
+  else if (room() < 2) field("people").value = 1;
+  if (link.get("own") === "1") field("own").checked = true;
+  let picked = (link.get("seats") ?? "").split("-").map(Number).filter((n) => n >= 1 && n <= 12);
 
-  const problems = {
-    people: (v) => (Number.isInteger(+v) && +v >= 1 && +v <= 12 ? "" : "Enter a number from 1 to 12."),
-    name: (v) => (v.trim() ? "" : "Enter your name."),
-    email: (v) => (/^\S+@\S+\.\S+$/.test(v) ? "" : "Enter an email address, like name@example.com."),
+  const people = () => { const n = Number(field("people").value); return Number.isInteger(n) && n >= 1 && n <= room() ? n : 0; };
+  const seatsNow = () => {
+    const gone = field("date").value ? takenOn(tripOf(field("trip").value), field("date").value) : [];
+    const good = [...new Set(picked)].filter((n) => !gone.includes(n));
+    return good.length === people() ? good : Array.from({ length: 12 }, (_, i) => i + 1).filter((n) => !gone.includes(n)).slice(0, people());
   };
-  const check = (field) => {
-    const message = problems[field](form.elements[field].value);
-    $(`#${field}-error`).textContent = message;
-    // It has to say "true": screen readers treat an empty aria-invalid as no error.
-    if (message) form.elements[field].setAttribute("aria-invalid", "true");
-    else form.elements[field].removeAttribute("aria-invalid");
-    return !message;
+  const update = () => {
+    const trip = tripOf(field("trip").value), n = people(), fare = fareFor(trip, n, field("own").checked);
+    $("[data-estimate]").textContent = n ? `About ${rupees(fare)} for ${n} ${n === 1 ? "person" : "people"}, before flights from India.` : "";
+    punch(trip, field("date").value, seatsNow(), fare, field("name").value.trim().slice(0, 24));
   };
-  Object.keys(problems).forEach((field) => form.elements[field].addEventListener("input", () => {
-    if (form.elements[field].hasAttribute("aria-invalid")) check(field);
-  }));
+  field("trip").addEventListener("change", () => { fill(); picked = []; });
+  form.addEventListener("input", (event) => { const box = event.target; if (box.getAttribute("aria-invalid")) { box.removeAttribute("aria-invalid"); const note = $(`#${box.id}-error`); if (note) note.textContent = ""; } update(); });
+  form.addEventListener("change", update);
+  monthsPick(field("trip"), field("date"));
+  update();
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    const wrong = Object.keys(problems).filter((field) => !check(field));
-    if (wrong.length) return form.elements[wrong[0]].focus();
-    const trip = trips.find((t) => t.id === form.trip.value);
-    const { singles, total } = priceFor(trip, +form.people.value, form.own.checked);
-    const answers = {
-      Trip: form.trip.selectedOptions[0].text,
-      Month: form.month.selectedOptions[0].text,
-      Travellers: form.people.value,
-      Rooms: roomSummary(+form.people.value, singles),
-      "Sample total": rupees(total),
-      Name: form.elements.name.value,
-      Email: form.email.value,
-      Phone: form.phone.value,
-      Note: form.note.value,
+    const problems = {
+      people: people() ? "" : room() < 12 ? `This date has ${room()} seats left.` : "Choose between 1 and 12 travellers.",
+      name: field("name").value.trim() ? "" : "Tell us your name.",
+      email: field("email").validity.valid ? "" : field("email").value ? "Check this email address." : "Add an email so we could reply.",
     };
-    $("dl", receipt).replaceChildren(...Object.entries(answers).filter(([, v]) => v.trim()).map(([label, value]) => {
-      const row = document.createElement("div");
-      const dt = document.createElement("dt");
-      const dd = document.createElement("dd");
-      dt.textContent = label;
-      dd.textContent = value; // textContent, so nobody can sneak HTML into the page
-      row.append(dt, dd);
+    Object.entries(problems).forEach(([name, text]) => { $(`#${name}-error`).textContent = text; text ? field(name).setAttribute("aria-invalid", "true") : field(name).removeAttribute("aria-invalid"); });
+    const wrong = Object.keys(problems).find((name) => problems[name]);
+    if (wrong) return field(wrong).focus();
+    const trip = tripOf(field("trip").value), date = field("date").value;
+    const answers = { Trip: `${trip.name}, ${trip.days} days`, Leaves: date ? niceDate(date) : "Not sure yet", Travellers: people(), Seats: date ? list(seatsNow().sort((a, b) => a - b).map(String)) : "", Rooms: field("own").checked ? "One each" : "Sharing", Name: field("name").value.trim(), Email: field("email").value, Note: field("note").value.trim() };
+    $("[data-receipt] dl").replaceChildren(...Object.entries(answers).filter(([, value]) => value !== "").map(([name, value]) => {
+      const row = document.createElement("div"), term = document.createElement("dt"), said = document.createElement("dd");
+      term.textContent = name; said.textContent = value;
+      row.append(term, said);
       return row;
     }));
-    ticket.classList.add("torn");
     form.hidden = true;
+    ticket.classList.add("torn");
+    ticket.inert = true;
+    const receipt = $("[data-receipt]");
     receipt.hidden = false;
-    receipt.focus();
+    receipt.focus({ preventScroll: true });
+    receipt.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
   });
-  $("[data-again]").addEventListener("click", () => {
-    ticket.classList.remove("torn");
-    receipt.hidden = true;
-    form.hidden = false;
-    form.trip.focus();
-  });
+  $("[data-again]").addEventListener("click", () => { $("[data-receipt]").hidden = true; ticket.classList.remove("torn"); ticket.inert = false; form.hidden = false; field("trip").focus(); });
 }
 
-// 6. Trip pages: print the plan, and keep an "Ask" button in reach on phones.
-$("[data-print]")?.addEventListener("click", () => print());
+// 7. Trip pages: the dot moves down the line beside the plan, and the map follows.
+const days = $("[data-days].days");
+if (days) {
+  const items = $$(".days-list li", days), lane = $(".lane", days), dot = $("[data-lane-dot]"), marker = $(".marker", days), stops = $$("g[data-stop]", days);
+  let now = -1, queued = false;
+  const draw = () => {
+    queued = false;
+    const box = lane.getBoundingClientRect(), middle = innerHeight * .45;
+    dot.style.setProperty("--y", Math.max(0, Math.min(box.height - 20, middle - box.top)) + "px");
+    const index = Math.max(0, items.findLastIndex((item) => item.getBoundingClientRect().top < middle));
+    const stop = +items[index].dataset.stop;
+    if (stop === now) return;
+    now = stop;
+    stops.forEach((g) => g.classList.toggle("now", +g.dataset.stop === stop));
+    marker.style.transform = `translate(${stops[stop].dataset.x}px, ${stops[stop].dataset.y}px)`;
+  };
+  addEventListener("scroll", () => { if (!queued) { queued = true; requestAnimationFrame(draw); } }, { passive: true });
+  addEventListener("resize", draw);
+  draw();
+}
 const askBar = $("[data-ask-bar]");
 if (askBar) {
-  const inView = new Set();
-  const watcher = new IntersectionObserver((entries) => {
-    entries.forEach((e) => (e.isIntersecting ? inView.add(e.target) : inView.delete(e.target)));
-    askBar.classList.toggle("away", inView.size > 0);
+  // On phones the bar appears once the first Contact us button is gone, and leaves when the last one arrives.
+  const first = $(".trip-actions, .hero-buttons"), last = $(".contact");
+  const passed = { first: false, last: false };
+  const watch = new IntersectionObserver((entries) => {
+    entries.forEach(({ target, isIntersecting, boundingClientRect: box }) => { if (target === first) passed.first = !isIntersecting && box.top < 0; else passed.last = isIntersecting || box.top < 0; });
+    askBar.classList.toggle("show", passed.first && !passed.last);
   });
-  [$(".hero"), $(".next-trip"), $("footer")].forEach((el) => watcher.observe(el));
+  watch.observe(first);
+  watch.observe(last);
 }
 
-// 7. Which trip suits you: the best match moves to the top of the list.
-const match = $("[data-match]");
-if (match) {
-  const rows = $$("li[data-trip]", match);
-  const budget = $("#budget");
-  const liked = new Set();
-  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const sort = () => {
-    const score = (row) => row.dataset.likes.split("|").filter((l) => liked.has(l)).length;
-    const cost = (row) => trips.find((t) => t.id === row.dataset.trip).price;
-    const fits = (row) => cost(row) <= +budget.value;
-    const sorted = [...rows].sort((a, b) => fits(b) - fits(a) || score(b) - score(a) || cost(a) - cost(b));
-    rows.forEach((row) => {
-      row.classList.toggle("off", !fits(row));
-      $$("[data-l]", row).forEach((tag) => tag.classList.toggle("hit", liked.has(tag.dataset.l)));
-    });
-    $("ol", match).append(...sorted);
-    const good = sorted.filter(fits);
-    const name = $("strong", sorted[0]).textContent;
-    $("[data-match-answer]").textContent = !good.length ? "No trip fits that budget yet. Try moving it up."
-      : !liked.size ? `${good.length === 5 ? "All five trips fit" : good.length === 1 ? "One trip fits" : `${good.length} trips fit`} your budget. Pick what you like to sort them.`
-      : score(sorted[0]) ? `Start with ${name}. It has ${list([...liked].filter((l) => sorted[0].dataset.likes.split("|").includes(l)).map((l) => l.toLowerCase()))}.`
-      : "Nothing in your budget has that. Try another pick or a higher budget.";
-  };
-  const showBudget = () => { $("[data-budget]").textContent = rupees(+budget.value); };
-  const update = () => (document.startViewTransition && !calm ? document.startViewTransition(sort) : sort());
-  $$("[data-like]", match).forEach((button) => button.addEventListener("click", () => {
-    const on = !liked.delete(button.dataset.like);
-    if (on) liked.add(button.dataset.like);
+// 8. Say it out loud, with a voice that is already on the visitor's device.
+speechSynthesis?.getVoices();
+$$("[data-speak]").forEach((button) => button.addEventListener("click", () => {
+  const { speak, lang, tongue } = button.dataset, note = $("[data-speak-note]");
+  const short = lang.slice(0, 2);
+  const voice = window.speechSynthesis?.getVoices().find((v) => v.lang.replace("_", "-") === lang) ?? window.speechSynthesis?.getVoices().find((v) => v.lang.startsWith(short));
+  $$(".talk").forEach((other) => other.classList.remove("talk"));
+  button.classList.add("talk");
+  setTimeout(() => button.classList.remove("talk"), 1600);
+  if (!voice) { note.textContent = `Your device has no ${tongue} voice, so read the spelling under the words.`; return; }
+  note.textContent = "";
+  const line = new SpeechSynthesisUtterance(speak);
+  line.voice = voice; line.lang = voice.lang; line.rate = .85;
+  speechSynthesis.cancel();
+  speechSynthesis.speak(line);
+}));
+
+// 9. Saved trips: kept on this device, and compared side by side.
+const savedBox = $("[data-saved]");
+let kept = store.get("saved", []);
+kept = Array.isArray(kept) ? kept.filter(tripOf) : [];
+const showSaved = () => {
+  $("[data-saved-count]").textContent = kept.length;
+  $$("[data-save]").forEach((button) => {
+    const on = kept.includes(button.dataset.save);
     button.setAttribute("aria-pressed", on);
-    update();
-  }));
-  budget.addEventListener("input", showBudget);
-  budget.addEventListener("change", update);
-  showBudget();
-  sort();
-}
-
-// 8. Photos: click one to open it large, then use the arrow keys.
-const viewer = $("[data-viewer]");
-if (viewer) {
-  const shots = $$("[data-shot]");
-  let at = 0;
-  const show = (i) => {
-    at = (i + shots.length) % shots.length;
-    $("img", viewer).src = shots[at].dataset.large;
-    $("img", viewer).alt = $("p", viewer).textContent = shots[at].dataset.text;
-  };
-  shots.forEach((shot, i) => shot.addEventListener("click", () => { show(i); viewer.showModal(); }));
-  $$("[data-move]", viewer).forEach((b) => b.addEventListener("click", () => show(at + Number(b.dataset.move))));
-  $("[data-close]", viewer).addEventListener("click", () => viewer.close());
-  viewer.addEventListener("click", (e) => { if (e.target === viewer) viewer.close(); });
-  viewer.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowRight") show(at + 1);
-    if (e.key === "ArrowLeft") show(at - 1);
+    if (!button.classList.contains("save")) button.textContent = on ? "Saved" : "Save";
   });
-  viewer.addEventListener("close", () => shots[at].focus());
-}
-
-// 9. Packing list: the ticks are remembered on this device.
-const pack = $("[data-pack]");
-if (pack) {
-  const key = "pack-" + pack.dataset.pack;
-  const boxes = $$("input", pack);
-  let saved = [];
-  try { saved = JSON.parse(localStorage.getItem(key)) ?? []; } catch { /* storage can be blocked */ }
-  boxes.forEach((box, i) => { box.checked = saved.includes(i); });
-  const count = () => {
-    const done = boxes.flatMap((box, i) => (box.checked ? [i] : []));
-    $("[data-pack-count]").textContent = done.length === boxes.length ? "All packed." : `${done.length} of ${boxes.length} packed`;
-    try { localStorage.setItem(key, JSON.stringify(done)); } catch { /* storage can be blocked */ }
-  };
-  pack.addEventListener("change", count);
-  count();
-}
-
-$("[data-copy]")?.addEventListener("click", async ({ currentTarget: button }) => {
-  try { await navigator.clipboard.writeText(location.href.split("#")[0]); button.textContent = "Link copied"; }
-  catch { button.textContent = "Copy it from the address bar"; }
+  const body = $("[data-saved-body]"), chosen = kept.map(tripOf), base = savedBox.dataset.root;
+  if (!chosen.length) { body.innerHTML = "<p>Nothing saved yet. Press the bookmark on a trip, and compare your picks here.</p>"; return; }
+  const line = (name, value) => `<tr><th scope="row">${name}</th>${chosen.map((t) => `<td>${value(t)}</td>`).join("")}</tr>`;
+  const text = `Kidhar? ${chosen.map((t) => `${t.name}, ${t.days} days, from ${rupees(t.price)}`).join(". ")}. https://devt2401.github.io/kidhar/`;
+  body.innerHTML = `<div class="saved-scroll"><table><thead><tr><td></td>${chosen.map((t) => `<th scope="col"><a href="${base}trips/${t.id}.html">${t.name}</a></th>`).join("")}</tr></thead><tbody>
+    ${line("Length", (t) => `${t.days} days`)}${line("Price", (t) => rupees(t.price))}${line("Next date", (t) => { const open = upcoming(t).find(([, taken]) => taken < 12); return open ? niceDate(open[0]) : "Ask us"; })}${line("Walking", (t) => t.walking)}${line('<span class="hidden">Remove</span>', (t) => `<button type="button" data-drop="${t.id}" aria-label="Remove ${t.name}">Remove</button>`)}
+  </tbody></table></div><div class="saved-tools"><a class="button" href="${base}ask.html?trip=${kept[0]}">Contact us</a><a class="button line" href="https://wa.me/?text=${encodeURIComponent(text)}" rel="noreferrer">Send to a friend</a></div>`;
+};
+const keep = (id) => {
+  kept = kept.includes(id) ? kept.filter((k) => k !== id) : [...kept, id];
+  store.set("saved", kept);
+  showSaved();
+};
+const savedButton = $("[data-saved-open]");
+$$("[data-save]").forEach((button) => button.addEventListener("click", () => {
+  keep(button.dataset.save);
+  savedButton.classList.remove("bump"); void savedButton.offsetWidth; savedButton.classList.add("bump");
+}));
+savedBox.addEventListener("click", (event) => {
+  const drop = event.target.closest("[data-drop]");
+  if (drop) { keep(drop.dataset.drop); ($("[data-drop]", savedBox) ?? $("[data-saved-close]")).focus(); }
+  else if (event.target === savedBox) savedBox.close();
 });
+savedButton.addEventListener("click", () => savedBox.showModal());
+$("[data-saved-close]").addEventListener("click", () => savedBox.close());
+showSaved();
 
-// 10. Header: hides on the way down, comes back on the way up.
+// 10. Header, menu and theme.
 const nav = $("[data-nav]");
 let lastY = scrollY;
+const atTop = () => nav.classList.toggle("top", !!hero && scrollY < innerHeight * .6);
+atTop();
 addEventListener("scroll", () => {
+  atTop();
   if (Math.abs(scrollY - lastY) < 6) return;
   nav.classList.toggle("away", scrollY > lastY && scrollY > 300);
   lastY = scrollY;
 }, { passive: true });
 nav.addEventListener("focusin", () => nav.classList.remove("away"));
 
-// Dark or light. The choice is remembered, and the new look opens out from the button.
-const root = document.documentElement;
 const themeSwitch = $("[data-theme-switch]");
 const showTheme = () => {
   const light = root.dataset.theme === "light";
   themeSwitch.setAttribute("aria-pressed", light);
-  $('meta[name="theme-color"]').content = light ? "#ffffff" : "#07070b";
+  $('meta[name="theme-color"]').content = light ? "#eef0f1" : "#0b0b0c";
+};
+const switchTheme = () => {
+  root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light";
+  try { localStorage.setItem("theme", root.dataset.theme); } catch { /* storage can be blocked */ }
+  showTheme();
 };
 showTheme();
-themeSwitch.addEventListener("click", () => {
-  const change = () => {
-    root.dataset.theme = root.dataset.theme === "light" ? "dark" : "light";
-    try { localStorage.setItem("theme", root.dataset.theme); } catch {}
-    showTheme();
-    document.dispatchEvent(new Event("themechange"));
-  };
-  if (!document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return change();
-  root.classList.add("switching");
-  const box = themeSwitch.getBoundingClientRect();
-  const x = box.left + box.width / 2, y = box.top + box.height / 2;
-  const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-  const swap = document.startViewTransition(change);
-  swap.ready.then(() => root.animate(
-    { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${reach}px at ${x}px ${y}px)`] },
-    { duration: 650, easing: "cubic-bezier(.6, 0, .2, 1)", pseudoElement: "::view-transition-new(root)" },
-  )).catch(() => {});
-  swap.finished.finally(() => root.classList.remove("switching"));
-});
+themeSwitch.addEventListener("click", switchTheme);
 
 const menu = $("[data-menu]");
 $("[data-menu-open]").addEventListener("click", () => menu.showModal());
 $("[data-menu-close]").addEventListener("click", () => menu.close());
 menu.addEventListener("click", (event) => { if (event.target.closest("a")) menu.close(); });
-
-// 11. The photo ring: a cylinder of photos that turns as you scroll, drag it or press the buttons.
-// Visitors who ask for less motion get a plain row of photos instead.
-const strip = $(".strip");
-if (strip && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-  const cards = $$("figure", strip);
-  const step = 360 / cards.length;
-  const drum = document.createElement("div");
-  drum.className = "drum";
-  drum.append(...cards);
-  strip.append(drum);
-  strip.classList.add("ring");
-  strip.removeAttribute("tabindex");
-  strip.setAttribute("aria-label", "Photos");
-  cards.forEach((card, i) => card.style.setProperty("--turn", i * step + "deg"));
-  const controls = $("[data-ring-controls]");
-  controls.hidden = false;
-
-  let angle = 0, target = 0, front = -1, running = false, dragged = 0, from = null;
-  const draw = () => {
-    drum.style.transform = `translateZ(calc(var(--radius) * -1)) rotateX(-7deg) rotateY(${angle}deg)`;
-    cards.forEach((card, i) => {
-      const near = (Math.cos((i * step + angle) * Math.PI / 180) + 1) / 2; // 1 at the front, 0 at the back
-      const opacity = (0.25 + 0.75 * near).toFixed(2);
-      if (card.style.opacity !== opacity) card.style.opacity = opacity;
-      card.style.pointerEvents = near > 0.6 ? "" : "none";
-    });
-    const now = ((Math.round(-angle / step) % cards.length) + cards.length) % cards.length;
-    if (now !== front) { front = now; $("p", controls).textContent = $("figcaption", cards[now]).textContent; }
-  };
-  const run = () => {
-    if (!seen && from === null) { running = false; return; }
-    angle += (target - angle) * 0.12;
-    if (Math.abs(target - angle) < 0.02) { angle = target; running = false; }
-    draw();
-    if (running) requestAnimationFrame(run);
-  };
-  const go = (to) => { target = to; if (!running) { running = true; requestAnimationFrame(run); } };
-  const settle = (to) => go(Math.round(to / step) * step);
-
-  let last = scrollY;
-  let seen = false;
-  new IntersectionObserver(([entry]) => { seen = entry.isIntersecting; last = scrollY; if (seen && angle !== target) go(target); }).observe(strip);
-  addEventListener("scroll", () => {
-    if (seen && from === null) go(target - Math.max(-100, Math.min(100, scrollY - last)) * 0.06);
-    last = scrollY;
-  }, { passive: true });
-  strip.addEventListener("pointerdown", (event) => { from = event.clientX; dragged = 0; });
-  addEventListener("pointermove", (event) => {
-    if (from === null) return;
-    const moved = event.clientX - from;
-    from = event.clientX;
-    dragged += Math.abs(moved);
-    go(target + moved * 0.12);
-  });
-  const drop = () => { if (from !== null) { from = null; settle(target); } };
-  addEventListener("pointerup", drop);
-  addEventListener("pointercancel", drop);
-  // Letting go after a drag shouldn't open a photo.
-  strip.addEventListener("click", (event) => { if (dragged > 8) { event.stopPropagation(); event.preventDefault(); } }, true);
-  strip.addEventListener("dragstart", (event) => event.preventDefault());
-  $$("[data-turn]", controls).forEach((button) => button.addEventListener("click", () => settle(target - step * button.dataset.turn)));
-  // With the Tab key, the focused photo comes round to the front by the shortest way.
-  cards.forEach((card, i) => card.addEventListener("focusin", () => {
-    if (!$("button", card).matches(":focus-visible")) return;
-    const away = ((-i * step - target) % 360 + 540) % 360 - 180;
-    go(target + away);
-  }));
-  draw();
-}
