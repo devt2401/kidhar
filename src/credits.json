@@ -126,5 +126,101 @@
   "source": "https://commons.wikimedia.org/wiki/File:Flickr_-_HuTect_ShOts_-_Citadel_of_Salah_El.Din_and_Masjid_Muhammad_Ali_%D9%82%D9%84%D8%B9%D8%A9_%D8%B5%D9%84%D8%A7%D8%AD_%D8%A7%D9%84%D8%AF%D9%8A%D9%86_%D8%A7%D9%84%D8%A3%D9%8A%D9%88%D8%A8%D9%8A_%D9%88%D9%85%D8%B3%D8%AC%D8%AF_%D9%85%D8%AD%D9%85%D8%AF_%D8%B9%D9%84%D9%8A_-_Cairo_-_Egypt_-_17_04_2010_(4).jpg",
   "license": "CC BY-SA 2.0",
   "terms": "https://creativecommons.org/licenses/by-sa/2.0"
+ },
+ {
+  "name": "tokyo",
+  "title": "Tokyo · Shibuya Crossing",
+  "creator": "David Kernan",
+  "source": "https://commons.wikimedia.org/wiki/File:Shibuya_Crossing,_Aerial.jpg",
+  "license": "CC BY 4.0",
+  "terms": "https://creativecommons.org/licenses/by/4.0"
+ },
+ {
+  "name": "fuji",
+  "title": "Japan · Mount Fuji",
+  "creator": "Suicasmo",
+  "source": "https://commons.wikimedia.org/wiki/File:View_of_Mount_Fuji_from_%C5%8Cwakudani_20211202.jpg",
+  "license": "CC BY-SA 4.0",
+  "terms": "https://creativecommons.org/licenses/by-sa/4.0"
+ },
+ {
+  "name": "osaka",
+  "title": "Osaka · Osaka Castle",
+  "creator": "663highland",
+  "source": "https://commons.wikimedia.org/wiki/File:Osaka_Castle_03bs3200.jpg",
+  "license": "CC BY 2.5",
+  "terms": "https://creativecommons.org/licenses/by/2.5"
+ },
+ {
+  "name": "sigiriya",
+  "title": "Sri Lanka · Sigiriya",
+  "creator": "Wrobell",
+  "source": "https://commons.wikimedia.org/wiki/File:Sigiriya_(141688197).jpeg",
+  "license": "CC BY-SA 3.0",
+  "terms": "https://creativecommons.org/licenses/by-sa/3.0"
+ },
+ {
+  "name": "kandy",
+  "title": "Kandy · Temple of the Tooth",
+  "creator": "Dan arndt",
+  "source": "https://commons.wikimedia.org/wiki/File:Kandy_Lake_-_Temple_of_the_Tooth.jpg",
+  "license": "CC BY-SA 4.0",
+  "terms": "https://creativecommons.org/licenses/by-sa/4.0"
+ },
+ {
+  "name": "colombo",
+  "title": "Colombo",
+  "creator": "Gihanud2001",
+  "source": "https://commons.wikimedia.org/wiki/File:Colombo_city_skyline_at_night.png",
+  "license": "CC0",
+  "terms": "https://creativecommons.org/publicdomain/zero/1.0/deed.en"
+ },
+ {
+  "name": "borobudur",
+  "title": "Indonesia · Borobudur",
+  "creator": "Heri nugroho",
+  "source": "https://commons.wikimedia.org/wiki/File:Pradaksina.jpg",
+  "license": "CC BY-SA 4.0",
+  "terms": "https://creativecommons.org/licenses/by-sa/4.0"
+ },
+ {
+  "name": "bali",
+  "title": "Bali · Pura Ulun Danu Bratan",
+  "creator": "LukeTriton",
+  "source": "https://commons.wikimedia.org/wiki/File:Pura_Ulun_Danu_Bratan,_2022.jpg",
+  "license": "CC BY-SA 4.0",
+  "terms": "https://creativecommons.org/licenses/by-sa/4.0"
+ },
+ {
+  "name": "sanur",
+  "title": "Denpasar · Sanur Beach",
+  "creator": "Magul",
+  "source": "https://commons.wikimedia.org/wiki/File:Sanur_Beach%2C_Bali_2017-08-21_%282%29.jpg",
+  "license": "CC BY-SA 4.0",
+  "terms": "https://creativecommons.org/licenses/by-sa/4.0/"
+ },
+ {
+  "name": "athens",
+  "title": "Athens · Acropolis of Athens",
+  "creator": "Giles Laurent",
+  "source": "https://commons.wikimedia.org/wiki/File:1029_Acropolis_of_Athens_in_Greece_at_night_Photo_by_Giles_Laurent.jpg",
+  "license": "CC BY-SA 4.0",
+  "terms": "https://creativecommons.org/licenses/by-sa/4.0"
+ },
+ {
+  "name": "meteora",
+  "title": "Greece · Meteora",
+  "creator": "Stathis floros",
+  "source": "https://commons.wikimedia.org/wiki/File:Meteora%27s_monastery_2.jpg",
+  "license": "CC BY-SA 4.0",
+  "terms": "https://creativecommons.org/licenses/by-sa/4.0"
+ },
+ {
+  "name": "santorini",
+  "title": "Santorini · Oia",
+  "creator": "Pretty Pink",
+  "source": "https://unsplash.com/photos/santorini-greece-kYxgm42SQso",
+  "license": "Unsplash License",
+  "terms": "https://unsplash.com/license"
  }
 ]
