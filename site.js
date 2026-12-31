@@ -243,6 +243,8 @@ function monthsPick(tripBox, dateBox) {
     dateBox.dispatchEvent(new Event("change", { bubbles: true }));
   }));
 }
+// Press a seat number on the ticket to take that seat, or to give it back.
+const seatsPick = (press) => $$("[data-t=seats] button").forEach((box, i) => box.addEventListener("click", () => press(i + 1)));
 function punch(trip, date, seats, fare, name) {
   if (!ticket) return;
   $("[data-t=code]").textContent = trip.code;
@@ -257,7 +259,14 @@ function punch(trip, date, seats, fare, name) {
     box.setAttribute("aria-pressed", on);
     box.setAttribute("aria-label", `${box.textContent}${on ? `, leaves ${niceDate(date)}` : days.length ? `, leaves ${niceDate(days[0])}` : ", no trip"}`);
   });
-  $$("[data-t=seats] i").forEach((box, i) => box.classList.toggle("on", seats.includes(i + 1)));
+  const gone = takenOn(trip, date);
+  $$("[data-t=seats] button").forEach((box, i) => {
+    const taken = gone.includes(i + 1), on = seats.includes(i + 1);
+    box.disabled = taken;
+    box.classList.toggle("on", on);
+    box.setAttribute("aria-pressed", on);
+    box.setAttribute("aria-label", `Seat ${i + 1}${taken ? ", taken" : ""}`);
+  });
 }
 // Other people's seats on a departure. Made up, but the same every time.
 const takenOn = (trip, date) => {
@@ -308,21 +317,21 @@ if (prices) {
     if (roomy) roomy.selected = true;
     board(Math.max(2, mine.length));
   };
-  const toggle = (seat) => {
-    const no = +seat.dataset.seat;
+  const toggle = (no) => {
     if (gone.includes(no)) return;
     if (mine.includes(no)) { if (mine.length > 1) mine = mine.filter((m) => m !== no); } else mine.push(no);
     update();
   };
   seats.forEach((seat) => {
-    seat.addEventListener("click", () => toggle(seat));
-    seat.addEventListener("keydown", (event) => { if (event.key === " " || event.key === "Enter") { event.preventDefault(); toggle(seat); } });
+    seat.addEventListener("click", () => toggle(+seat.dataset.seat));
+    seat.addEventListener("keydown", (event) => { if (event.key === " " || event.key === "Enter") { event.preventDefault(); toggle(+seat.dataset.seat); } });
   });
   steps.forEach((button) => button.addEventListener("click", () => { +button.dataset.step > 0 ? mine.push(free()[0]) : mine.pop(); update(); }));
   tripBox.addEventListener("change", newTrip);
   dateBox.addEventListener("change", () => board(mine.length));
   own.addEventListener("change", update);
   monthsPick(tripBox, dateBox);
+  seatsPick(toggle);
   newTrip();
 }
 
@@ -357,6 +366,13 @@ if (form) {
   form.addEventListener("input", (event) => { const box = event.target; if (box.getAttribute("aria-invalid")) { box.removeAttribute("aria-invalid"); const note = $(`#${box.id}-error`); if (note) note.textContent = ""; } update(); });
   form.addEventListener("change", update);
   monthsPick(field("trip"), field("date"));
+  seatsPick((no) => {
+    const now = seatsNow(), next = now.includes(no) ? now.filter((n) => n !== no) : [...now, no];
+    if (!next.length) return;
+    picked = next;
+    field("people").value = next.length;
+    field("people").dispatchEvent(new Event("input", { bubbles: true }));
+  });
   update();
 
   form.addEventListener("submit", (event) => {

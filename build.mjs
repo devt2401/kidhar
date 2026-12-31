@@ -144,9 +144,9 @@ const ticket = `<div class="ticket" data-ticket>
   <div class="ticket-main">
     <p class="ticket-top" aria-hidden="true"><span class="brand">Kidhar${mark}</span><span lang="hi">किधर?</span></p>
     <p class="ticket-way" aria-hidden="true"><b>BOM</b><svg viewBox="0 0 90 20"><path d="M4 16Q45 -8 86 16"/></svg><b data-t="code"></b></p>
-    <p class="ticket-hint" id="ticket-hint">Pick your month</p>
-    <div class="punch" role="group" aria-labelledby="ticket-hint" data-t="months">${monthNames.map((m) => `<button type="button" disabled>${m.slice(0, 3)}</button>`).join("")}</div>
-    <div class="punch" aria-hidden="true" data-t="seats">${Array.from({ length: 12 }, (_, i) => `<i>${i + 1}</i>`).join("")}</div>
+    <p class="ticket-hint" aria-hidden="true">Pick your month and seats</p>
+    <div class="punch" role="group" aria-label="Pick your month" data-t="months">${monthNames.map((m) => `<button type="button" disabled>${m.slice(0, 3)}</button>`).join("")}</div>
+    <div class="punch" role="group" aria-label="Pick your seats" data-t="seats">${Array.from({ length: 12 }, (_, i) => `<button type="button" disabled>${i + 1}</button>`).join("")}</div>
   </div>
   <div class="ticket-stub" aria-hidden="true"><p data-t="name"></p><p data-t="date"></p><strong data-t="fare"></strong><small>Sample, not a real ticket</small></div>
 </div>`;

@@ -2,6 +2,9 @@
 
 Each version below is its own commit. They were uploaded together on 27 December 2026 from saved copies. Two earlier drafts weren't saved.
 
+## 4.1 Seats on the ticket
+- Press a seat number on the ticket to take that seat or give it back. The van, the traveller count and the price follow.
+
 ## 4.0 Kidhar?
 - New design. The opening is one full-screen photo: "Kidhar?" asks, and the country you pick answers. Swipe the photo or press a country to move on.
 - Shorter pages. Each says enough to get you interested, then a Contact us button takes you to the form. Contact us is in the menu, on every page and in a bar at the bottom on phones.
